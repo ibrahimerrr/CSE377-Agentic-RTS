@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using CSE377.RTS.Buildings;
+using CSE377.RTS.Networking;
 using CSE377.RTS.Resources;
 using CSE377.RTS.Units;
 using UnityEngine;
@@ -113,7 +115,7 @@ namespace CSE377.RTS.Core
             float guiY = Screen.height - screenPos.y;
             if (guiY < 52f) return true;
             if (guiY > Screen.height - 155f) return true;
-            if (screenPos.x > Screen.width - 310f && guiY < 260f) return true;
+            if (screenPos.x > Screen.width - 320f && guiY < 315f) return true;
             return false;
         }
 
@@ -236,30 +238,33 @@ namespace CSE377.RTS.Core
             if (!Physics.Raycast(ray, out RaycastHit hit, 200f)) return;
 
             int localPlayer = RtsGameManager.Instance.LocalPlayerId;
+            int[] unitIds = _selectedUnits.Where(u => u != null && !u.IsDead).Select(u => u.unitId).ToArray();
 
             // 1. Check if clicked on a ResourceNode
             ResourceNode resource = hit.collider.GetComponentInParent<ResourceNode>();
             if (resource != null && !resource.IsDepleted)
             {
-                int workerCount = 0;
-                foreach (RtsUnit u in _selectedUnits)
+                if (RtsNetworkManager.Instance != null)
                 {
-                    if (u != null && !u.IsDead)
+                    int resIndex = RtsGameManager.Instance.GetResourceIndex(resource);
+                    RtsNetworkManager.Instance.SendOrExecuteCommand(new RtsNetworkCommand
                     {
-                        if (u.unitType == UnitType.Worker)
+                        commandType = "GATHER",
+                        senderPlayerId = localPlayer,
+                        targetEntityId = resIndex,
+                        selectedUnitIds = unitIds
+                    }, out _);
+                }
+                else
+                {
+                    foreach (RtsUnit u in _selectedUnits)
+                    {
+                        if (u != null && !u.IsDead)
                         {
-                            u.CommandGather(resource);
-                            workerCount++;
-                        }
-                        else
-                        {
-                            u.CommandMove(resource.transform.position);
+                            if (u.unitType == UnitType.Worker) u.CommandGather(resource);
+                            else u.CommandMove(resource.transform.position);
                         }
                     }
-                }
-                if (workerCount > 0)
-                {
-                    RtsGameManager.Instance.SetNotification($"Commanded {workerCount} Worker(s) to gather {resource.resourceType}.");
                 }
                 return;
             }
@@ -268,11 +273,23 @@ namespace CSE377.RTS.Core
             RtsUnit targetUnit = hit.collider.GetComponentInParent<RtsUnit>();
             if (targetUnit != null && !targetUnit.IsDead && targetUnit.ownerPlayerId != localPlayer && targetUnit.isVisibleToLocalPlayer)
             {
-                foreach (RtsUnit u in _selectedUnits)
+                if (RtsNetworkManager.Instance != null)
                 {
-                    if (u != null && !u.IsDead) u.CommandAttackUnit(targetUnit);
+                    RtsNetworkManager.Instance.SendOrExecuteCommand(new RtsNetworkCommand
+                    {
+                        commandType = "ATTACK_UNIT",
+                        senderPlayerId = localPlayer,
+                        targetEntityId = targetUnit.unitId,
+                        selectedUnitIds = unitIds
+                    }, out _);
                 }
-                RtsGameManager.Instance.SetNotification($"Attacking enemy {targetUnit.unitType}!");
+                else
+                {
+                    foreach (RtsUnit u in _selectedUnits)
+                    {
+                        if (u != null && !u.IsDead) u.CommandAttackUnit(targetUnit);
+                    }
+                }
                 return;
             }
 
@@ -280,17 +297,43 @@ namespace CSE377.RTS.Core
             RtsBuilding targetBuilding = hit.collider.GetComponentInParent<RtsBuilding>();
             if (targetBuilding != null && !targetBuilding.IsDead && targetBuilding.ownerPlayerId != localPlayer && targetBuilding.isVisibleToLocalPlayer)
             {
-                foreach (RtsUnit u in _selectedUnits)
+                if (RtsNetworkManager.Instance != null)
                 {
-                    if (u != null && !u.IsDead) u.CommandAttackBuilding(targetBuilding);
+                    RtsNetworkManager.Instance.SendOrExecuteCommand(new RtsNetworkCommand
+                    {
+                        commandType = "ATTACK_BUILDING",
+                        senderPlayerId = localPlayer,
+                        targetEntityId = targetBuilding.buildingId,
+                        selectedUnitIds = unitIds
+                    }, out _);
                 }
-                RtsGameManager.Instance.SetNotification($"Attacking enemy {targetBuilding.buildingType}!");
+                else
+                {
+                    foreach (RtsUnit u in _selectedUnits)
+                    {
+                        if (u != null && !u.IsDead) u.CommandAttackBuilding(targetBuilding);
+                    }
+                }
                 return;
             }
 
             // 4. Otherwise Move in Formation to ground hit point
             Vector3 groundPoint = new Vector3(hit.point.x, 0f, hit.point.z);
-            RtsGameManager.Instance.CommandUnitsMoveInFormation(_selectedUnits, groundPoint);
+            if (RtsNetworkManager.Instance != null)
+            {
+                RtsNetworkManager.Instance.SendOrExecuteCommand(new RtsNetworkCommand
+                {
+                    commandType = "MOVE_UNITS",
+                    senderPlayerId = localPlayer,
+                    selectedUnitIds = unitIds,
+                    targetX = groundPoint.x,
+                    targetZ = groundPoint.z
+                }, out _);
+            }
+            else
+            {
+                RtsGameManager.Instance.CommandUnitsMoveInFormation(_selectedUnits, groundPoint);
+            }
         }
     }
 }

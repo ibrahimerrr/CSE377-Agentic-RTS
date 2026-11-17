@@ -2,6 +2,7 @@ using System.Linq;
 using CSE377.RTS.Buildings;
 using CSE377.RTS.Combat;
 using CSE377.RTS.Core;
+using CSE377.RTS.Networking;
 using CSE377.RTS.Resources;
 using CSE377.RTS.Units;
 using UnityEngine;
@@ -177,13 +178,20 @@ namespace CSE377.RTS.UI
 
         private void DrawRightScenarioPanel()
         {
-            float panelWidth = 290f;
-            Rect panelRect = new Rect(Screen.width - panelWidth - 10f, 54f, panelWidth, 195f);
-            GUI.Box(panelRect, "M2 Test & Fog-of-War Controls", _boxStyle);
+            float panelWidth = 305f;
+            Rect panelRect = new Rect(Screen.width - panelWidth - 10f, 54f, panelWidth, 255f);
+            GUI.Box(panelRect, "M3 Multiplayer & Tactical Controls", _boxStyle);
 
             int localPid = RtsGameManager.Instance.LocalPlayerId;
+            RtsNetworkManager net = RtsNetworkManager.Instance;
+            string roleStr = net != null ? (net.IsHostAuthority ? "HOST (P1)" : "CLIENT (P2)") : "LOCAL";
+            string peerStr = net != null && net.IsPeerConnected ? "CONNECTED (2 Players)" : "WAITING (1 Player)";
+
+            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 22f, panelWidth - 24f, 36f),
+                $"Room: {(net != null ? net.roomName : "Local")} | Role: {roleStr}\nPeer Status: {peerStr}");
+
             string switchText = localPid == 0 ? "Switch POV -> Player 2 (Red)" : "Switch POV -> Player 1 (Blue)";
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 26f, panelWidth - 20f, 26f), switchText))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 60f, panelWidth - 20f, 25f), switchText))
             {
                 int nextPid = localPid == 0 ? 1 : 0;
                 RtsGameManager.Instance.LocalPlayerId = nextPid;
@@ -194,7 +202,7 @@ namespace CSE377.RTS.UI
             }
 
             bool fowOn = FogOfWarManager.Instance != null && FogOfWarManager.Instance.enableFogOfWar;
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 56f, panelWidth - 20f, 26f), $"Fog of War: {(fowOn ? "ENABLED (Safe)" : "DISABLED (Debug)")}"))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 88f, panelWidth - 20f, 25f), $"Fog of War: {(fowOn ? "ENABLED (Safe)" : "DISABLED (Debug)")}"))
             {
                 if (FogOfWarManager.Instance != null)
                 {
@@ -203,21 +211,56 @@ namespace CSE377.RTS.UI
                 }
             }
 
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 86f, panelWidth - 20f, 28f), "Spawn 4 Enemy Cavalry @ North Gate"))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 116f, panelWidth - 20f, 26f), "Spawn 4 Enemy Cavalry @ North Gate"))
             {
-                RtsGameManager.Instance.SpawnEnemyCavalryRaidAtNorthGate();
+                if (net != null)
+                {
+                    net.SendOrExecuteCommand(new RtsNetworkCommand { commandType = "SPAWN_RAID", senderPlayerId = localPid }, out _);
+                }
+                else
+                {
+                    RtsGameManager.Instance.SpawnEnemyCavalryRaidAtNorthGate();
+                }
             }
 
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 118f, panelWidth - 20f, 26f), "Move My Army -> North Gate"))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 145f, panelWidth - 20f, 26f), "Move My Army -> North Gate"))
             {
-                RtsGameManager.Instance.TryMoveArmyToZone(localPid, MapZone.NorthGate, out _);
+                if (net != null)
+                {
+                    net.SendOrExecuteCommand(new RtsNetworkCommand
+                    {
+                        commandType = "MOVE_ARMY_ZONE",
+                        senderPlayerId = localPid,
+                        enumValue = (int)MapZone.NorthGate
+                    }, out _);
+                }
+                else
+                {
+                    RtsGameManager.Instance.TryMoveArmyToZone(localPid, MapZone.NorthGate, out _);
+                }
+            }
+
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 174f, panelWidth - 20f, 28f), "ALL-OUT ATTACK -> Enemy Base!"))
+            {
+                if (net != null)
+                {
+                    net.SendOrExecuteCommand(new RtsNetworkCommand
+                    {
+                        commandType = "ALL_OUT_ATTACK",
+                        senderPlayerId = localPid
+                    }, out _);
+                }
+                else
+                {
+                    RtsGameManager.Instance.TryCommandAllOutAttack(localPid, out _);
+                }
             }
 
             int visibleEnemyCount = FogOfWarManager.Instance != null
                 ? FogOfWarManager.Instance.GetVisibleEnemyUnitsForPlayer(localPid).Count
                 : 0;
-            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 150f, panelWidth - 24f, 38f),
-                $"Visible Enemy Units (FoW Filtered): {visibleEnemyCount}\nCamera: WASD/Arrows, Scroll Zoom, Space=Base");
+            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 206f, panelWidth - 24f, 44f),
+                $"Visible Enemy Units (FoW Filtered): {visibleEnemyCount}\nSync Packets Sent/Recv: {(net != null ? $"{net.PacketsSent}/{net.PacketsReceived}" : "0/0")}");
         }
 
         private void DrawBottomCommandPanel()
@@ -228,6 +271,7 @@ namespace CSE377.RTS.UI
 
             int pid = RtsGameManager.Instance.LocalPlayerId;
             RtsPlayerController pc = RtsPlayerController.Instance;
+            RtsNetworkManager net = RtsNetworkManager.Instance;
 
             // 1. Selection Info Box (Left)
             Rect selRect = new Rect(10f, barRect.y + 8f, 240f, panelHeight - 16f);
@@ -273,7 +317,20 @@ namespace CSE377.RTS.UI
 
                 if (GUI.Button(btnRect, $"{def.displayName}\n({def.cost})"))
                 {
-                    RtsGameManager.Instance.TryTrainUnit(pid, ut, 1, out _);
+                    if (net != null)
+                    {
+                        net.SendOrExecuteCommand(new RtsNetworkCommand
+                        {
+                            commandType = "TRAIN_UNIT",
+                            senderPlayerId = pid,
+                            enumValue = (int)ut,
+                            count = 1
+                        }, out _);
+                    }
+                    else
+                    {
+                        RtsGameManager.Instance.TryTrainUnit(pid, ut, 1, out _);
+                    }
                 }
             }
 
@@ -289,7 +346,19 @@ namespace CSE377.RTS.UI
                 Rect btnRect = new Rect(buildRect.x + 10f, buildRect.y + 26f + i * 33f, 240f, 29f);
                 if (GUI.Button(btnRect, $"Build {def.displayName} ({def.cost})"))
                 {
-                    RtsGameManager.Instance.TryConstructBuilding(pid, bt, out _);
+                    if (net != null)
+                    {
+                        net.SendOrExecuteCommand(new RtsNetworkCommand
+                        {
+                            commandType = "BUILD",
+                            senderPlayerId = pid,
+                            enumValue = (int)bt
+                        }, out _);
+                    }
+                    else
+                    {
+                        RtsGameManager.Instance.TryConstructBuilding(pid, bt, out _);
+                    }
                 }
             }
 
@@ -316,7 +385,19 @@ namespace CSE377.RTS.UI
                 string label = unlocked ? $"{def.displayName}\n[UNLOCKED]" : $"{def.displayName}\n({def.cost})";
                 if (GUI.Button(btnRect, label))
                 {
-                    RtsGameManager.Instance.TryResearchTech(pid, tt, out _);
+                    if (net != null)
+                    {
+                        net.SendOrExecuteCommand(new RtsNetworkCommand
+                        {
+                            commandType = "RESEARCH",
+                            senderPlayerId = pid,
+                            enumValue = (int)tt
+                        }, out _);
+                    }
+                    else
+                    {
+                        RtsGameManager.Instance.TryResearchTech(pid, tt, out _);
+                    }
                 }
                 GUI.enabled = true;
             }

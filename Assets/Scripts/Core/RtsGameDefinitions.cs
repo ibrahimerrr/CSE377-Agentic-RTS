@@ -372,10 +372,36 @@ namespace CSE377.RTS.Core
         public static IEnumerable<BuildingStatsDef> AllBuildings => Buildings.Values;
         public static IEnumerable<TechStatsDef> AllTechs => Techs.Values;
 
+        private static Material _cachedBaseMaterial;
+
         public static void ApplyColor(Renderer renderer, Color color)
         {
             if (renderer == null) return;
-            Material mat = renderer.material;
+
+            if (_cachedBaseMaterial == null)
+            {
+                _cachedBaseMaterial = UnityEngine.Resources.Load<Material>("RTS_URP_BaseMaterial");
+                if (_cachedBaseMaterial == null && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null)
+                {
+                    _cachedBaseMaterial = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.defaultMaterial;
+                }
+                if (_cachedBaseMaterial == null && QualitySettings.renderPipeline != null)
+                {
+                    _cachedBaseMaterial = QualitySettings.renderPipeline.defaultMaterial;
+                }
+            }
+
+            Material mat;
+            if (_cachedBaseMaterial != null)
+            {
+                mat = new Material(_cachedBaseMaterial);
+                renderer.sharedMaterial = mat;
+            }
+            else
+            {
+                mat = renderer.material;
+            }
+
             if (mat == null) return;
             mat.color = color;
             if (mat.HasProperty("_BaseColor"))

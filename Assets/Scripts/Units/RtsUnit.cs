@@ -54,9 +54,25 @@ namespace CSE377.RTS.Units
         private Renderer[] _renderers;
         private GameObject _selectionRing;
 
+        // Client-side network interpolation state
+        private Vector3 _netTargetPos;
+        private float _netTargetRotY;
+        private bool _hasNetTarget;
+
         public bool IsDead => currentHp <= 0f;
         public int CarriedAmount => _carriedResourceAmount;
         public ResourceType CarriedType => _carriedResourceType;
+
+        public void ApplyNetworkState(float x, float z, float rotY, float hp, float max, int carriedAmt, ResourceType carriedType)
+        {
+            _netTargetPos = new Vector3(x, 0f, z);
+            _netTargetRotY = rotY;
+            _hasNetTarget = true;
+            currentHp = hp;
+            maxHp = max;
+            _carriedResourceAmount = carriedAmt;
+            _carriedResourceType = carriedType;
+        }
 
         public void Initialize(int id, int playerId, UnitType type, Color teamColor)
         {
@@ -83,6 +99,7 @@ namespace CSE377.RTS.Units
             }
 
             CreateSelectionRing();
+            _renderers = GetComponentsInChildren<Renderer>(true);
             SetSelected(false);
         }
 
@@ -240,6 +257,16 @@ namespace CSE377.RTS.Units
         private void Update()
         {
             if (IsDead) return;
+
+            if (RtsGameManager.Instance != null && !RtsGameManager.Instance.IsAuthoritativeHost)
+            {
+                if (_hasNetTarget)
+                {
+                    transform.position = Vector3.Lerp(transform.position, _netTargetPos, Time.deltaTime * 15f);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, _netTargetRotY, 0f), Time.deltaTime * 15f);
+                }
+                return;
+            }
 
             if (_attackTimer > 0f)
             {

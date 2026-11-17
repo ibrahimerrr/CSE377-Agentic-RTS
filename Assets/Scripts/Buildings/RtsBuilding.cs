@@ -46,6 +46,7 @@ namespace CSE377.RTS.Buildings
             }
 
             CreateSelectionRing();
+            _renderers = GetComponentsInChildren<Renderer>(true);
             SetSelected(false);
         }
 
@@ -125,6 +126,7 @@ namespace CSE377.RTS.Buildings
 
         private void Update()
         {
+            if (RtsGameManager.Instance != null && !RtsGameManager.Instance.IsAuthoritativeHost) return;
             if (IsDead || _productionQueue.Count == 0) return;
 
             _currentTrainTimer -= Time.deltaTime;
