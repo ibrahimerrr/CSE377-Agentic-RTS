@@ -1,0 +1,77 @@
+# ==========================================================
+# Unity Ignore Rules (Root or Subfolder)
+# ==========================================================
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Asset meta data should only be ignored when the corresponding asset is also ignored
+!/[Aa]ssets/**/*.meta
+
+# Visual Studio / Rider / VS Code auto-generated files
+ExportedObj/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+.vs/
+.vscode/
+.idea/
+
+# Crashlytics / Unitycollab
+sysinfo.txt
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# ==========================================================
+# Python / MCP / AI / RAG Ignore Rules
+# ==========================================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+*.env
+.python-version
+.pytest_cache/
+.ruff_cache/
+
+# ==========================================================
+# Secrets & Credentials (NEVER COMMIT)
+# ==========================================================
+*secret*
+*credentials*
+*.key
+*.pem
+PhotonAppSettings.local.json
+
+# ==========================================================
+# OS Files
+# ==========================================================
+.DS_Store
+Thumbs.db
