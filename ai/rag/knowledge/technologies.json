@@ -1,0 +1,54 @@
+[
+  {
+    "id": "tech_age_2",
+    "tech_type": "Age2",
+    "name": "Age II (Feudal Age)",
+    "cost": { "wood": 0, "food": 250, "gold": 120 },
+    "required_building": "TownCenter",
+    "requires_age_2": false,
+    "effects": [
+      "Advances civilization from Age I to Age II",
+      "Unlocks construction of Stable (175 Wood, 75 Gold)",
+      "Unlocks training of Cavalry (80 Food, 45 Gold) and HeavyKnight (100 Food, 75 Gold)",
+      "Unlocks ScaleArmor technology at the Barracks"
+    ],
+    "description": "Researched at the TownCenter for 250 Food and 120 Gold. Advancing to Age2 is mandatory before a player can construct a Stable, train Cavalry or HeavyKnight units, or research ScaleArmor."
+  },
+  {
+    "id": "tech_iron_weapons",
+    "tech_type": "IronWeapons",
+    "name": "Iron Weapons",
+    "cost": { "wood": 0, "food": 100, "gold": 80 },
+    "required_building": "Barracks",
+    "requires_age_2": false,
+    "effects": [
+      "+3 attack damage to Spearman, Swordsman, Cavalry, and HeavyKnight"
+    ],
+    "description": "Researched at the Barracks for 100 Food and 80 Gold. Permanently increases melee attack damage of all melee military units (Spearman, Swordsman, Cavalry, HeavyKnight) by +3. Great upgrade when fielding Spearmen or Swordsmen."
+  },
+  {
+    "id": "tech_fletching",
+    "tech_type": "Fletching",
+    "name": "Fletching",
+    "cost": { "wood": 80, "food": 0, "gold": 70 },
+    "required_building": "ArcheryRange",
+    "requires_age_2": false,
+    "effects": [
+      "+2 attack damage to Archer",
+      "+1.5 attack range to Archer (increases range from 7.5 to 9.0)"
+    ],
+    "description": "Researched at the ArcheryRange for 80 Wood and 70 Gold. Permanently upgrades Archers with +2 attack damage and +1.5 range, allowing Archers to kite enemy infantry and provide deadly support behind a Spearman frontline."
+  },
+  {
+    "id": "tech_scale_armor",
+    "tech_type": "ScaleArmor",
+    "name": "Scale Armor",
+    "cost": { "wood": 0, "food": 100, "gold": 90 },
+    "required_building": "Barracks",
+    "requires_age_2": true,
+    "effects": [
+      "+2 armor to all military units (Spearman, Archer, Cavalry, Swordsman, HeavyKnight)"
+    ],
+    "description": "Researched at the Barracks for 100 Food and 90 Gold (requires Age2). Grants +2 armor to all military units, significantly reducing incoming damage from enemy Archers and skirmishes."
+  }
+]

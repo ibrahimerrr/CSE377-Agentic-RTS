@@ -134,6 +134,7 @@ GameObject:
   - component: {fileID: 117518182}
   - component: {fileID: 117518188}
   - component: {fileID: 117518187}
+  - component: {fileID: 117518189}
   m_Layer: 0
   m_Name: CSE377_RTS_Systems
   m_TagString: Untagged
@@ -243,6 +244,21 @@ MonoBehaviour:
   roomName: CSE377_RTS_Match_01
   autoDetectRoleFromRuntime: 1
   isHostAuthority: 1
+--- !u!114 &117518189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117518181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b7f62abae95f6a4babc303ff2697447, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CSE377.RTS.AI.AiCommanderPanel
+  gatewayBaseUrl: http://127.0.0.1:8765
+  ollamaModel: qwen2.5:7b
+  autoLaunchGatewayIfOffline: 1
 --- !u!1 &273998099
 GameObject:
   m_ObjectHideFlags: 0

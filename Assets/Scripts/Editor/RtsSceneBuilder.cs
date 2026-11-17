@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using CSE377.RTS.AI;
 using CSE377.RTS.Combat;
 using CSE377.RTS.Core;
 using CSE377.RTS.Networking;
@@ -20,7 +21,7 @@ namespace CSE377.RTS.Editor
         private const string ResourcesDir = "Assets/Resources";
         private const string BaseMatPath = "Assets/Resources/RTS_URP_BaseMaterial.mat";
 
-        [MenuItem("CSE377 RTS/1. Setup RTS Scene (M2 + M3 Networking)")]
+        [MenuItem("CSE377 RTS/1. Setup RTS Scene (M2 + M3 + M4/M5 AI)")]
         public static void SetupM2Scene()
         {
             Material baseMat = EnsureBuildSafeUrpMaterial();
@@ -34,6 +35,7 @@ namespace CSE377.RTS.Editor
             if (root.GetComponent<FogOfWarManager>() == null) root.AddComponent<FogOfWarManager>();
             if (root.GetComponent<RtsPlayerController>() == null) root.AddComponent<RtsPlayerController>();
             if (root.GetComponent<RtsHudController>() == null) root.AddComponent<RtsHudController>();
+            if (root.GetComponent<AiCommanderPanel>() == null) root.AddComponent<AiCommanderPanel>();
 
             // Place a tiny static mesh referencing RTS_URP_BaseMaterial in the scene so Unity's URP
             // shader stripping includes the directional light + shadow variants in Standalone .exe builds.
@@ -178,6 +180,28 @@ namespace CSE377.RTS.Editor
             };
             Process.Start(psi);
             Debug.Log("[CSE377 RTS] Launched Player 2 (.exe)! Press Play in Unity Editor to connect as Player 1 (Host).");
+        }
+
+        [MenuItem("CSE377 RTS/5. Start Python AI Gateway & MCP Server (M4/M5)")]
+        public static void StartPythonAiGatewayFromMenu()
+        {
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string scriptPath = Path.Combine(projectRoot, "ai", "gateway_server.py");
+            if (!File.Exists(scriptPath))
+            {
+                Debug.LogError($"[CSE377 RTS] Could not find {scriptPath}");
+                return;
+            }
+
+            ProcessStartInfo psi = new ProcessStartInfo
+            {
+                FileName = "python",
+                Arguments = $"\"{scriptPath}\"",
+                WorkingDirectory = projectRoot,
+                UseShellExecute = true
+            };
+            Process.Start(psi);
+            Debug.Log("[CSE377 RTS] Started Python AI Gateway & MCP Server on http://127.0.0.1:8765!");
         }
     }
 }

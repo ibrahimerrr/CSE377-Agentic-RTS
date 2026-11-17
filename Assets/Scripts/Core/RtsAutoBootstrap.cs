@@ -1,3 +1,4 @@
+using CSE377.RTS.AI;
 using CSE377.RTS.Combat;
 using CSE377.RTS.Networking;
 using CSE377.RTS.UI;
@@ -19,6 +20,7 @@ namespace CSE377.RTS.Core
             if (systemRoot.GetComponent<FogOfWarManager>() == null) systemRoot.AddComponent<FogOfWarManager>();
             if (systemRoot.GetComponent<RtsPlayerController>() == null) systemRoot.AddComponent<RtsPlayerController>();
             if (systemRoot.GetComponent<RtsHudController>() == null) systemRoot.AddComponent<RtsHudController>();
+            if (systemRoot.GetComponent<AiCommanderPanel>() == null) systemRoot.AddComponent<AiCommanderPanel>();
         }
     }
 }

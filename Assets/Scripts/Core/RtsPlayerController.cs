@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CSE377.RTS.AI;
 using CSE377.RTS.Buildings;
 using CSE377.RTS.Networking;
 using CSE377.RTS.Resources;
@@ -19,7 +20,7 @@ namespace CSE377.RTS.Core
         public float minHeight = 12f;
         public float maxHeight = 42f;
         public Vector2 xBounds = new Vector2(-38f, 38f);
-        public Vector2 zBounds = new Vector2(-46f, 36f);
+        public Vector2 zBounds = new Vector2(-46f, 46f);
 
         private readonly List<RtsUnit> _selectedUnits = new List<RtsUnit>();
         private RtsBuilding _selectedBuilding;
@@ -28,6 +29,7 @@ namespace CSE377.RTS.Core
         private Vector2 _dragStartScreenPos;
         private Vector2 _dragCurrentScreenPos;
         private Camera _mainCam;
+        private int _lastAlignedPlayerId = -1;
 
         public IReadOnlyList<RtsUnit> SelectedUnits => _selectedUnits;
         public RtsBuilding SelectedBuilding => _selectedBuilding;
@@ -43,7 +45,8 @@ namespace CSE377.RTS.Core
         private void Start()
         {
             _mainCam = Camera.main;
-            PositionCameraOverBase(0);
+            int initialPlayerId = RtsGameManager.Instance != null ? RtsGameManager.Instance.LocalPlayerId : 0;
+            PositionCameraOverBase(initialPlayerId);
         }
 
         public void PositionCameraOverBase(int playerId)
@@ -51,15 +54,31 @@ namespace CSE377.RTS.Core
             if (_mainCam == null) _mainCam = Camera.main;
             if (_mainCam == null) return;
 
-            float zPos = playerId == 0 ? -36f : 12f;
-            _mainCam.transform.position = new Vector3(0f, 24f, zPos);
-            _mainCam.transform.rotation = Quaternion.Euler(52f, 0f, 0f);
+            _lastAlignedPlayerId = playerId;
+
+            if (playerId == 1)
+            {
+                // Player 2 (Red - North Base at Z=+28): Position behind North Base and look South (-Z) toward Blue!
+                _mainCam.transform.position = new Vector3(0f, 24f, 40f);
+                _mainCam.transform.rotation = Quaternion.Euler(52f, 180f, 0f);
+            }
+            else
+            {
+                // Player 1 (Blue - South Base at Z=-26): Position behind South Base and look North (+Z) toward Red!
+                _mainCam.transform.position = new Vector3(0f, 24f, -38f);
+                _mainCam.transform.rotation = Quaternion.Euler(52f, 0f, 0f);
+            }
         }
 
         private void Update()
         {
             if (_mainCam == null) _mainCam = Camera.main;
             if (_mainCam == null) return;
+
+            if (RtsGameManager.Instance != null && _lastAlignedPlayerId != RtsGameManager.Instance.LocalPlayerId)
+            {
+                PositionCameraOverBase(RtsGameManager.Instance.LocalPlayerId);
+            }
 
             _selectedUnits.RemoveAll(u => u == null || u.IsDead);
             if (_selectedBuilding != null && _selectedBuilding.IsDead)
@@ -73,23 +92,33 @@ namespace CSE377.RTS.Core
 
         private void HandleCameraMovement()
         {
+            // Do not move camera with WASD/Space while the user is typing in the AI Commander prompt box
+            if (AiCommanderPanel.Instance != null && AiCommanderPanel.Instance.IsPromptInputFocused)
+            {
+                return;
+            }
+
             Keyboard kb = Keyboard.current;
             Mouse mouse = Mouse.current;
             if (kb == null) return;
 
-            Vector3 move = Vector3.zero;
-            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) move.z += 1f;
-            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) move.z -= 1f;
-            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) move.x += 1f;
-            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) move.x -= 1f;
+            float inputZ = 0f;
+            float inputX = 0f;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) inputZ += 1f;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) inputZ -= 1f;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) inputX += 1f;
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) inputX -= 1f;
 
             Vector3 pos = _mainCam.transform.position;
-            if (move.sqrMagnitude > 0.001f)
+            if (Mathf.Abs(inputX) > 0.001f || Mathf.Abs(inputZ) > 0.001f)
             {
-                pos += move.normalized * (panSpeed * Time.deltaTime);
+                Vector3 flatForward = Vector3.ProjectOnPlane(_mainCam.transform.forward, Vector3.up).normalized;
+                Vector3 flatRight = Vector3.ProjectOnPlane(_mainCam.transform.right, Vector3.up).normalized;
+                Vector3 moveDir = (flatForward * inputZ + flatRight * inputX).normalized;
+                pos += moveDir * (panSpeed * Time.deltaTime);
             }
 
-            if (mouse != null)
+            if (mouse != null && (AiCommanderPanel.Instance == null || !AiCommanderPanel.Instance.IsMouseOverPanel(mouse.position.ReadValue())))
             {
                 float scroll = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(scroll) > 0.01f)
@@ -111,11 +140,12 @@ namespace CSE377.RTS.Core
 
         private bool IsPointerOverHud(Vector2 screenPos)
         {
-            // Top bar (top 48px) or bottom HUD bar (bottom 155px) or right debug panel
+            // Top bar (top 48px) or bottom HUD bar (bottom 155px) or right debug panel or left AI Commander panel
             float guiY = Screen.height - screenPos.y;
             if (guiY < 52f) return true;
             if (guiY > Screen.height - 155f) return true;
             if (screenPos.x > Screen.width - 320f && guiY < 315f) return true;
+            if (AiCommanderPanel.Instance != null && AiCommanderPanel.Instance.IsMouseOverPanel(screenPos)) return true;
             return false;
         }
 
