@@ -38,13 +38,6 @@ namespace CSE377.RTS.Buildings
             currentHp = maxHp;
             visionRadius = def.visionRadius;
 
-            _renderers = GetComponentsInChildren<Renderer>(true);
-            foreach (Renderer r in _renderers)
-            {
-                if (r.gameObject.name == "SelectionRing") continue;
-                RtsCatalog.ApplyColor(r, teamColor);
-            }
-
             CreateSelectionRing();
             _renderers = GetComponentsInChildren<Renderer>(true);
             SetSelected(false);

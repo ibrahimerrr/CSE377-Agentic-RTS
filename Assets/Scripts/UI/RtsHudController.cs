@@ -12,8 +12,11 @@ namespace CSE377.RTS.UI
     public class RtsHudController : MonoBehaviour
     {
         private GUIStyle _headerStyle;
-        private GUIStyle _boxStyle;
+        private GUIStyle _subStatusStyle;
+        private GUIStyle _panelTitleStyle;
+        private GUIStyle _bodyStyle;
         private GUIStyle _worldLabelStyle;
+        private GUIStyle _worldShadowStyle;
         private Texture2D _whiteTex;
 
         private void EnsureStyles()
@@ -31,17 +34,39 @@ namespace CSE377.RTS.UI
                 {
                     fontSize = 14,
                     fontStyle = FontStyle.Bold,
+                    richText = true,
                     normal = { textColor = Color.white }
                 };
             }
 
-            if (_boxStyle == null)
+            if (_subStatusStyle == null)
             {
-                _boxStyle = new GUIStyle(GUI.skin.box)
+                _subStatusStyle = new GUIStyle(GUI.skin.label)
                 {
                     fontSize = 12,
-                    alignment = TextAnchor.UpperLeft,
-                    normal = { textColor = Color.white }
+                    richText = true,
+                    normal = { textColor = new Color(0.82f, 0.90f, 1.0f) }
+                };
+            }
+
+            if (_panelTitleStyle == null)
+            {
+                _panelTitleStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 12,
+                    fontStyle = FontStyle.Bold,
+                    normal = { textColor = new Color(0.98f, 0.84f, 0.35f) }
+                };
+            }
+
+            if (_bodyStyle == null)
+            {
+                _bodyStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 12,
+                    wordWrap = true,
+                    richText = true,
+                    normal = { textColor = new Color(0.92f, 0.94f, 0.98f) }
                 };
             }
 
@@ -54,6 +79,39 @@ namespace CSE377.RTS.UI
                     alignment = TextAnchor.MiddleCenter,
                     normal = { textColor = Color.white }
                 };
+
+                _worldShadowStyle = new GUIStyle(_worldLabelStyle)
+                {
+                    normal = { textColor = new Color(0f, 0f, 0f, 0.88f) }
+                };
+            }
+        }
+
+        private void DrawStyledPanel(Rect rect, string title, Color bgColor, Color borderColor)
+        {
+            Color prev = GUI.color;
+
+            // Outer Gold/Slate Border
+            GUI.color = borderColor;
+            GUI.DrawTexture(rect, _whiteTex);
+
+            // Inner Dark Slate Fill
+            Rect inner = new Rect(rect.x + 2f, rect.y + 2f, rect.width - 4f, rect.height - 4f);
+            GUI.color = bgColor;
+            GUI.DrawTexture(inner, _whiteTex);
+
+            if (!string.IsNullOrEmpty(title))
+            {
+                // Header Strip
+                Rect headerBar = new Rect(inner.x, inner.y, inner.width, 22f);
+                GUI.color = new Color(0.14f, 0.20f, 0.30f, 0.95f);
+                GUI.DrawTexture(headerBar, _whiteTex);
+                GUI.color = prev;
+                GUI.Label(new Rect(inner.x + 8f, inner.y + 2f, inner.width - 16f, 20f), title, _panelTitleStyle);
+            }
+            else
+            {
+                GUI.color = prev;
             }
         }
 
@@ -87,9 +145,15 @@ namespace CSE377.RTS.UI
             Color prev = GUI.color;
             GUI.color = new Color(0.2f, 0.95f, 0.35f, 0.22f);
             GUI.DrawTexture(rect, _whiteTex);
-            GUI.color = new Color(0.2f, 0.95f, 0.35f, 0.85f);
+            GUI.color = new Color(0.2f, 0.95f, 0.35f, 0.90f);
             GUI.Box(rect, GUIContent.none);
             GUI.color = prev;
+        }
+
+        private void DrawShadowedWorldLabel(Rect rect, string text)
+        {
+            GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), text, _worldShadowStyle);
+            GUI.Label(rect, text, _worldLabelStyle);
         }
 
         private void DrawWorldLabelsAndHealthBars()
@@ -97,29 +161,34 @@ namespace CSE377.RTS.UI
             Camera cam = Camera.main;
             if (cam == null) return;
 
-            // Draw Building labels & HP bars
+            // Draw Building labels, HP bars, and Production Progress Bars
             foreach (RtsBuilding b in RtsGameManager.Instance.AllBuildings)
             {
                 if (b == null || b.IsDead || !b.isVisibleToLocalPlayer) continue;
-                Vector3 worldTop = b.transform.position + new Vector3(0f, 3.6f, 0f);
+                Vector3 worldTop = b.transform.position + new Vector3(0f, 3.8f, 0f);
                 Vector3 sp = cam.WorldToScreenPoint(worldTop);
                 if (sp.z <= 0f) continue;
 
                 float guiX = sp.x;
                 float guiY = Screen.height - sp.y;
 
-                string queueText = b.ProductionQueue.Count > 0 ? $" [Training: {b.ProductionQueue.Count}]" : "";
+                string queueText = b.ProductionQueue.Count > 0 ? $" [Queue: {b.ProductionQueue.Count}]" : "";
                 string label = $"{RtsCatalog.GetBuilding(b.buildingType).displayName}{queueText}";
-                GUI.Label(new Rect(guiX - 80f, guiY - 22f, 160f, 20f), label, _worldLabelStyle);
+                DrawShadowedWorldLabel(new Rect(guiX - 90f, guiY - 24f, 180f, 20f), label);
 
-                DrawHealthBar(guiX - 32f, guiY - 4f, 64f, 6f, b.currentHp / b.maxHp, b.ownerPlayerId == 0);
+                DrawHealthBar(guiX - 36f, guiY - 5f, 72f, 7f, b.currentHp / b.maxHp, b.ownerPlayerId == 0);
+
+                if (b.ProductionQueue.Count > 0)
+                {
+                    DrawProgressBar(guiX - 36f, guiY + 4f, 72f, 5f, b.TrainProgress, new Color(0.98f, 0.82f, 0.20f, 0.95f));
+                }
             }
 
             // Draw Unit labels & HP bars
             foreach (RtsUnit u in RtsGameManager.Instance.AllUnits)
             {
                 if (u == null || u.IsDead || !u.isVisibleToLocalPlayer) continue;
-                Vector3 worldTop = u.transform.position + new Vector3(0f, 2.1f, 0f);
+                Vector3 worldTop = u.transform.position + new Vector3(0f, 2.25f, 0f);
                 Vector3 sp = cam.WorldToScreenPoint(worldTop);
                 if (sp.z <= 0f) continue;
 
@@ -127,30 +196,41 @@ namespace CSE377.RTS.UI
                 float guiY = Screen.height - sp.y;
 
                 string carry = u.CarriedAmount > 0 ? $" ({u.CarriedAmount} {u.CarriedType})" : "";
-                GUI.Label(new Rect(guiX - 60f, guiY - 18f, 120f, 18f), $"{u.unitType}{carry}", _worldLabelStyle);
-                DrawHealthBar(guiX - 20f, guiY - 2f, 40f, 4f, u.currentHp / u.maxHp, u.ownerPlayerId == 0);
+                DrawShadowedWorldLabel(new Rect(guiX - 65f, guiY - 19f, 130f, 18f), $"{u.unitType}{carry}");
+                DrawHealthBar(guiX - 22f, guiY - 2f, 44f, 5f, u.currentHp / u.maxHp, u.ownerPlayerId == 0);
             }
 
             // Draw Resource Node labels
             foreach (ResourceNode r in RtsGameManager.Instance.AllResources)
             {
                 if (r == null || r.IsDepleted) continue;
-                Vector3 sp = cam.WorldToScreenPoint(r.transform.position + new Vector3(0f, 1.9f, 0f));
-                if (sp.z <= 0f || sp.z > 55f) continue;
+                Vector3 sp = cam.WorldToScreenPoint(r.transform.position + new Vector3(0f, 2.2f, 0f));
+                if (sp.z <= 0f || sp.z > 60f) continue;
 
                 float guiX = sp.x;
                 float guiY = Screen.height - sp.y;
-                GUI.Label(new Rect(guiX - 45f, guiY - 10f, 90f, 18f), $"{r.resourceType}: {r.remainingAmount}", _worldLabelStyle);
+                DrawShadowedWorldLabel(new Rect(guiX - 50f, guiY - 10f, 100f, 18f), $"{r.resourceType}: {r.remainingAmount}");
             }
         }
 
         private void DrawHealthBar(float x, float y, float width, float height, float ratio, bool isPlayer1)
         {
             Color prev = GUI.color;
-            GUI.color = new Color(0.1f, 0.1f, 0.1f, 0.85f);
+            GUI.color = new Color(0.05f, 0.05f, 0.08f, 0.92f);
             GUI.DrawTexture(new Rect(x - 1f, y - 1f, width + 2f, height + 2f), _whiteTex);
 
-            GUI.color = isPlayer1 ? new Color(0.2f, 0.85f, 1f, 0.95f) : new Color(1f, 0.3f, 0.25f, 0.95f);
+            GUI.color = isPlayer1 ? new Color(0.22f, 0.78f, 1.0f, 0.96f) : new Color(1.0f, 0.28f, 0.24f, 0.96f);
+            GUI.DrawTexture(new Rect(x, y, width * Mathf.Clamp01(ratio), height), _whiteTex);
+            GUI.color = prev;
+        }
+
+        private void DrawProgressBar(float x, float y, float width, float height, float ratio, Color fillColor)
+        {
+            Color prev = GUI.color;
+            GUI.color = new Color(0.08f, 0.08f, 0.10f, 0.90f);
+            GUI.DrawTexture(new Rect(x - 1f, y - 1f, width + 2f, height + 2f), _whiteTex);
+
+            GUI.color = fillColor;
             GUI.DrawTexture(new Rect(x, y, width * Mathf.Clamp01(ratio), height), _whiteTex);
             GUI.color = prev;
         }
@@ -161,37 +241,46 @@ namespace CSE377.RTS.UI
             PlayerFactionState pState = RtsGameManager.Instance.GetPlayerState(pid);
             if (pState == null) return;
 
-            GUI.Box(new Rect(0f, 0f, Screen.width, 46f), GUIContent.none);
+            Color teamBorder = pid == 0 ? new Color(0.25f, 0.62f, 0.98f, 0.95f) : new Color(0.95f, 0.30f, 0.28f, 0.95f);
+            DrawStyledPanel(new Rect(0f, 0f, Screen.width, 48f), null, new Color(0.06f, 0.09f, 0.14f, 0.96f), teamBorder);
 
             string ageName = pState.currentAge == 1 ? "Age I (Dark Age)" : "Age II (Feudal Age)";
             string techs = pState.UnlockedTechs.Count > 0
                 ? string.Join(", ", pState.UnlockedTechs.Select(t => t.ToString()))
                 : "None";
 
+            string teamColorHex = pid == 0 ? "#4DB8FF" : "#FF5E5E";
             string topText =
-                $"  [{pState.playerName}]   |   Wood: {pState.wood}   |   Food: {pState.food}   |   Gold: {pState.gold}   |   " +
-                $"Pop: {pState.currentPop}/{pState.maxPop}   |   {ageName}   |   Techs: {techs}";
+                $"  <color={teamColorHex}>[{pState.playerName}]</color>   |   " +
+                $"<color=#7CE87C>Wood: {pState.wood}</color>   |   " +
+                $"<color=#FF8A8A>Food: {pState.food}</color>   |   " +
+                $"<color=#FFD954>Gold: {pState.gold}</color>   |   " +
+                $"<color=#99E6FF>Pop: {pState.currentPop}/{pState.maxPop}</color>   |   " +
+                $"<color=#FFE082>{ageName}</color>   |   Techs: {techs}";
 
             GUI.Label(new Rect(10f, 4f, Screen.width - 20f, 22f), topText, _headerStyle);
-            GUI.Label(new Rect(14f, 24f, Screen.width - 28f, 20f), $"Status: {RtsGameManager.Instance.LastStatusNotification}");
+            GUI.Label(new Rect(14f, 25f, Screen.width - 28f, 20f), $"<b>Commander Feed:</b> {RtsGameManager.Instance.LastStatusNotification}", _subStatusStyle);
         }
 
         private void DrawRightScenarioPanel()
         {
-            float panelWidth = 305f;
-            Rect panelRect = new Rect(Screen.width - panelWidth - 10f, 54f, panelWidth, 255f);
-            GUI.Box(panelRect, "M3 Multiplayer & Tactical Controls", _boxStyle);
+            float panelWidth = 310f;
+            Rect panelRect = new Rect(Screen.width - panelWidth - 10f, 54f, panelWidth, 258f);
+            DrawStyledPanel(panelRect, "MULTIPLAYER & TACTICAL CONTROLS",
+                new Color(0.07f, 0.10f, 0.16f, 0.94f),
+                new Color(0.55f, 0.46f, 0.22f, 0.95f));
 
             int localPid = RtsGameManager.Instance.LocalPlayerId;
             RtsNetworkManager net = RtsNetworkManager.Instance;
             string roleStr = net != null ? (net.IsHostAuthority ? "HOST (P1)" : "CLIENT (P2)") : "LOCAL";
-            string peerStr = net != null && net.IsPeerConnected ? "CONNECTED (2 Players)" : "WAITING (1 Player)";
+            string peerStr = net != null && net.IsPeerConnected ? "<color=#5CFF7A>CONNECTED (2 Players)</color>" : "<color=#FFD166>WAITING (1 Player)</color>";
 
-            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 22f, panelWidth - 24f, 36f),
-                $"Room: {(net != null ? net.roomName : "Local")} | Role: {roleStr}\nPeer Status: {peerStr}");
+            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 26f, panelWidth - 24f, 36f),
+                $"<b>Room:</b> {(net != null ? net.roomName : "Local")} | <b>Role:</b> {roleStr}\n<b>Peer Status:</b> {peerStr}", _bodyStyle);
 
+            GUI.backgroundColor = new Color(0.25f, 0.52f, 0.85f);
             string switchText = localPid == 0 ? "Switch POV -> Player 2 (Red)" : "Switch POV -> Player 1 (Blue)";
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 60f, panelWidth - 20f, 25f), switchText))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 62f, panelWidth - 20f, 25f), switchText))
             {
                 int nextPid = localPid == 0 ? 1 : 0;
                 RtsGameManager.Instance.LocalPlayerId = nextPid;
@@ -202,7 +291,8 @@ namespace CSE377.RTS.UI
             }
 
             bool fowOn = FogOfWarManager.Instance != null && FogOfWarManager.Instance.enableFogOfWar;
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 88f, panelWidth - 20f, 25f), $"Fog of War: {(fowOn ? "ENABLED (Safe)" : "DISABLED (Debug)")}"))
+            GUI.backgroundColor = fowOn ? new Color(0.20f, 0.65f, 0.42f) : new Color(0.75f, 0.45f, 0.20f);
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 90f, panelWidth - 20f, 25f), $"Fog of War: {(fowOn ? "ENABLED (Safe)" : "DISABLED (Debug)")}"))
             {
                 if (FogOfWarManager.Instance != null)
                 {
@@ -211,7 +301,8 @@ namespace CSE377.RTS.UI
                 }
             }
 
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 116f, panelWidth - 20f, 26f), "Spawn 4 Enemy Cavalry @ North Gate"))
+            GUI.backgroundColor = new Color(0.82f, 0.52f, 0.18f);
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 118f, panelWidth - 20f, 26f), "Spawn 4 Enemy Cavalry @ North Gate"))
             {
                 if (net != null)
                 {
@@ -223,7 +314,8 @@ namespace CSE377.RTS.UI
                 }
             }
 
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 145f, panelWidth - 20f, 26f), "Move My Army -> North Gate"))
+            GUI.backgroundColor = new Color(0.22f, 0.62f, 0.82f);
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 147f, panelWidth - 20f, 26f), "Move My Army -> North Gate"))
             {
                 if (net != null)
                 {
@@ -240,7 +332,8 @@ namespace CSE377.RTS.UI
                 }
             }
 
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 174f, panelWidth - 20f, 28f), "ALL-OUT ATTACK -> Enemy Base!"))
+            GUI.backgroundColor = new Color(0.88f, 0.26f, 0.26f);
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 176f, panelWidth - 20f, 28f), "ALL-OUT ATTACK -> Enemy Base!"))
             {
                 if (net != null)
                 {
@@ -255,51 +348,55 @@ namespace CSE377.RTS.UI
                     RtsGameManager.Instance.TryCommandAllOutAttack(localPid, out _);
                 }
             }
+            GUI.backgroundColor = Color.white;
 
             int visibleEnemyCount = FogOfWarManager.Instance != null
                 ? FogOfWarManager.Instance.GetVisibleEnemyUnitsForPlayer(localPid).Count
                 : 0;
-            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 206f, panelWidth - 24f, 44f),
-                $"Visible Enemy Units (FoW Filtered): {visibleEnemyCount}\nSync Packets Sent/Recv: {(net != null ? $"{net.PacketsSent}/{net.PacketsReceived}" : "0/0")}");
+            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 208f, panelWidth - 24f, 44f),
+                $"<b>Visible Enemy Units (FoW):</b> {visibleEnemyCount}\n<b>Sync Packets Sent/Recv:</b> {(net != null ? $"{net.PacketsSent}/{net.PacketsReceived}" : "0/0")}", _bodyStyle);
         }
 
         private void DrawBottomCommandPanel()
         {
-            float panelHeight = 145f;
+            float panelHeight = 148f;
             Rect barRect = new Rect(0f, Screen.height - panelHeight, Screen.width, panelHeight);
-            GUI.Box(barRect, GUIContent.none);
+            DrawStyledPanel(barRect, null, new Color(0.05f, 0.07f, 0.11f, 0.96f), new Color(0.50f, 0.42f, 0.20f, 0.95f));
 
             int pid = RtsGameManager.Instance.LocalPlayerId;
             RtsPlayerController pc = RtsPlayerController.Instance;
             RtsNetworkManager net = RtsNetworkManager.Instance;
 
+            Color cardBg = new Color(0.09f, 0.12f, 0.19f, 0.96f);
+            Color cardBorder = new Color(0.35f, 0.42f, 0.56f, 0.90f);
+
             // 1. Selection Info Box (Left)
             Rect selRect = new Rect(10f, barRect.y + 8f, 240f, panelHeight - 16f);
-            GUI.Box(selRect, "Selected Entities", _boxStyle);
+            DrawStyledPanel(selRect, "SELECTED ENTITIES", cardBg, cardBorder);
 
             if (pc != null && pc.SelectedUnits.Count > 0)
             {
-                var groups = pc.SelectedUnits.GroupBy(u => u.unitType).Select(g => $"{g.Count()}x {g.Key}");
+                var groups = pc.SelectedUnits.GroupBy(u => u.unitType).Select(g => $"• <b>{g.Count()}x {g.Key}</b>");
                 string summary = string.Join("\n", groups);
-                GUI.Label(new Rect(selRect.x + 10f, selRect.y + 26f, selRect.width - 20f, 95f),
-                    $"Units Selected ({pc.SelectedUnits.Count}):\n{summary}\n\nRight-click ground/resource/enemy.");
+                GUI.Label(new Rect(selRect.x + 10f, selRect.y + 28f, selRect.width - 20f, 98f),
+                    $"<b>Units Selected ({pc.SelectedUnits.Count}):</b>\n{summary}\n<i>Right-click to Move/Gather/Attack</i>", _bodyStyle);
             }
             else if (pc != null && pc.SelectedBuilding != null)
             {
                 RtsBuilding b = pc.SelectedBuilding;
                 BuildingStatsDef bDef = RtsCatalog.GetBuilding(b.buildingType);
-                GUI.Label(new Rect(selRect.x + 10f, selRect.y + 26f, selRect.width - 20f, 95f),
-                    $"{bDef.displayName}\nHP: {b.currentHp:F0} / {b.maxHp:F0}\nQueue: {b.ProductionQueue.Count} unit(s)\nProgress: {(b.TrainProgress * 100f):F0}%");
+                GUI.Label(new Rect(selRect.x + 10f, selRect.y + 28f, selRect.width - 20f, 98f),
+                    $"<b>{bDef.displayName}</b>\nHP: {b.currentHp:F0} / {b.maxHp:F0}\nQueue: {b.ProductionQueue.Count} unit(s)\nProgress: {(b.TrainProgress * 100f):F0}%", _bodyStyle);
             }
             else
             {
-                GUI.Label(new Rect(selRect.x + 10f, selRect.y + 26f, selRect.width - 20f, 95f),
-                    "Nothing selected.\nLeft-click or drag box to select units.\nUse buttons on the right to Train, Build, or Research.");
+                GUI.Label(new Rect(selRect.x + 10f, selRect.y + 28f, selRect.width - 20f, 98f),
+                    "<i>No unit/building selected.</i>\nLeft-click or drag box to select.\nRight-click to issue orders.", _bodyStyle);
             }
 
             // 2. Train Units Box (Center-Left)
             Rect trainRect = new Rect(260f, barRect.y + 8f, 430f, panelHeight - 16f);
-            GUI.Box(trainRect, "Train Units (Requires Producer Building & Resources)", _boxStyle);
+            DrawStyledPanel(trainRect, "TRAIN UNITS (PRODUCTION QUEUE)", cardBg, cardBorder);
 
             UnitType[] trainTypes =
             {
@@ -307,13 +404,14 @@ namespace CSE377.RTS.UI
                 UnitType.Swordsman, UnitType.Cavalry, UnitType.HeavyKnight
             };
 
+            GUI.backgroundColor = new Color(0.20f, 0.56f, 0.86f);
             for (int i = 0; i < trainTypes.Length; i++)
             {
                 UnitType ut = trainTypes[i];
                 UnitStatsDef def = RtsCatalog.GetUnit(ut);
                 int row = i / 3;
                 int col = i % 3;
-                Rect btnRect = new Rect(trainRect.x + 10f + col * 138f, trainRect.y + 26f + row * 48f, 132f, 42f);
+                Rect btnRect = new Rect(trainRect.x + 10f + col * 138f, trainRect.y + 28f + row * 48f, 132f, 42f);
 
                 if (GUI.Button(btnRect, $"{def.displayName}\n({def.cost})"))
                 {
@@ -336,14 +434,15 @@ namespace CSE377.RTS.UI
 
             // 3. Construct Buildings Box (Center-Right)
             Rect buildRect = new Rect(700f, barRect.y + 8f, 260f, panelHeight - 16f);
-            GUI.Box(buildRect, "Construct Buildings", _boxStyle);
+            DrawStyledPanel(buildRect, "CONSTRUCT BUILDINGS", cardBg, cardBorder);
 
+            GUI.backgroundColor = new Color(0.25f, 0.68f, 0.42f);
             BuildingType[] buildTypes = { BuildingType.Barracks, BuildingType.ArcheryRange, BuildingType.Stable };
             for (int i = 0; i < buildTypes.Length; i++)
             {
                 BuildingType bt = buildTypes[i];
                 BuildingStatsDef def = RtsCatalog.GetBuilding(bt);
-                Rect btnRect = new Rect(buildRect.x + 10f, buildRect.y + 26f + i * 33f, 240f, 29f);
+                Rect btnRect = new Rect(buildRect.x + 10f, buildRect.y + 28f + i * 33f, 240f, 29f);
                 if (GUI.Button(btnRect, $"Build {def.displayName} ({def.cost})"))
                 {
                     if (net != null)
@@ -366,7 +465,7 @@ namespace CSE377.RTS.UI
             float techX = 970f;
             float techWidth = Mathf.Max(290f, Screen.width - techX - 10f);
             Rect techRect = new Rect(techX, barRect.y + 8f, techWidth, panelHeight - 16f);
-            GUI.Box(techRect, "Technology & Age Progression", _boxStyle);
+            DrawStyledPanel(techRect, "TECHNOLOGY & AGE UPGRADES", cardBg, cardBorder);
 
             TechType[] techTypes = { TechType.Age2, TechType.IronWeapons, TechType.Fletching, TechType.ScaleArmor };
             PlayerFactionState pState = RtsGameManager.Instance.GetPlayerState(pid);
@@ -378,10 +477,11 @@ namespace CSE377.RTS.UI
                 int row = i / 2;
                 int col = i % 2;
                 float btnW = (techWidth - 28f) * 0.5f;
-                Rect btnRect = new Rect(techRect.x + 10f + col * (btnW + 8f), techRect.y + 26f + row * 48f, btnW, 42f);
+                Rect btnRect = new Rect(techRect.x + 10f + col * (btnW + 8f), techRect.y + 28f + row * 48f, btnW, 42f);
 
                 bool unlocked = pState != null && pState.HasTech(tt);
                 GUI.enabled = !unlocked;
+                GUI.backgroundColor = unlocked ? new Color(0.25f, 0.30f, 0.25f) : new Color(0.82f, 0.62f, 0.18f);
                 string label = unlocked ? $"{def.displayName}\n[UNLOCKED]" : $"{def.displayName}\n({def.cost})";
                 if (GUI.Button(btnRect, label))
                 {
@@ -401,15 +501,18 @@ namespace CSE377.RTS.UI
                 }
                 GUI.enabled = true;
             }
+            GUI.backgroundColor = Color.white;
         }
 
         private void DrawMatchOverBanner()
         {
             if (!RtsGameManager.Instance.IsMatchOver) return;
 
-            Rect banner = new Rect(Screen.width * 0.5f - 260f, Screen.height * 0.5f - 60f, 520f, 120f);
-            GUI.Box(banner, "MATCH COMPLETED", _boxStyle);
-            GUI.Label(new Rect(banner.x + 20f, banner.y + 35f, banner.width - 40f, 50f),
+            Rect banner = new Rect(Screen.width * 0.5f - 280f, Screen.height * 0.5f - 65f, 560f, 130f);
+            DrawStyledPanel(banner, "VICTORY / MATCH COMPLETED",
+                new Color(0.06f, 0.12f, 0.20f, 0.98f),
+                new Color(1.0f, 0.84f, 0.22f, 1.0f));
+            GUI.Label(new Rect(banner.x + 24f, banner.y + 42f, banner.width - 48f, 60f),
                 RtsGameManager.Instance.MatchResultMessage, _headerStyle);
         }
     }

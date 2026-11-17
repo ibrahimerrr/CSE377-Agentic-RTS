@@ -373,11 +373,10 @@ namespace CSE377.RTS.Core
         public static IEnumerable<TechStatsDef> AllTechs => Techs.Values;
 
         private static Material _cachedBaseMaterial;
+        private static readonly Dictionary<int, Material> _cachedTexturedMaterials = new Dictionary<int, Material>();
 
-        public static void ApplyColor(Renderer renderer, Color color)
+        public static Material GetBaseUrpMaterial()
         {
-            if (renderer == null) return;
-
             if (_cachedBaseMaterial == null)
             {
                 _cachedBaseMaterial = UnityEngine.Resources.Load<Material>("RTS_URP_BaseMaterial");
@@ -390,24 +389,54 @@ namespace CSE377.RTS.Core
                     _cachedBaseMaterial = QualitySettings.renderPipeline.defaultMaterial;
                 }
             }
+            return _cachedBaseMaterial;
+        }
 
-            Material mat;
-            if (_cachedBaseMaterial != null)
-            {
-                mat = new Material(_cachedBaseMaterial);
-                renderer.sharedMaterial = mat;
-            }
-            else
-            {
-                mat = renderer.material;
-            }
+        public static void ApplyColor(Renderer renderer, Color color)
+        {
+            if (renderer == null) return;
 
+            Material baseMat = GetBaseUrpMaterial();
+            Material mat = baseMat != null ? new Material(baseMat) : renderer.material;
             if (mat == null) return;
+
             mat.color = color;
             if (mat.HasProperty("_BaseColor"))
             {
                 mat.SetColor("_BaseColor", color);
             }
+            if (mat.HasProperty("_Smoothness"))
+            {
+                mat.SetFloat("_Smoothness", 0.2f);
+            }
+            renderer.sharedMaterial = mat;
+        }
+
+        public static void ApplyTextureAndColor(Renderer renderer, Texture2D texture, Color tint)
+        {
+            if (renderer == null) return;
+            if (texture == null)
+            {
+                ApplyColor(renderer, tint);
+                return;
+            }
+
+            int cacheKey = (texture.GetInstanceID() * 397) ^ tint.GetHashCode();
+            if (!_cachedTexturedMaterials.TryGetValue(cacheKey, out Material mat) || mat == null)
+            {
+                Material baseMat = GetBaseUrpMaterial();
+                mat = baseMat != null ? new Material(baseMat) : new Material(renderer.sharedMaterial);
+                mat.mainTexture = texture;
+                mat.color = tint;
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", texture);
+                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", texture);
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+                if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint);
+                if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.15f);
+                _cachedTexturedMaterials[cacheKey] = mat;
+            }
+
+            renderer.sharedMaterial = mat;
         }
     }
 }

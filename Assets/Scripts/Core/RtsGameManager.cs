@@ -163,36 +163,7 @@ namespace CSE377.RTS.Core
 
         private void EnsureGroundAndZoneMarkers()
         {
-            if (GameObject.Find("RTS_Ground") == null)
-            {
-                GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                ground.name = "RTS_Ground";
-                ground.transform.position = Vector3.zero;
-                ground.transform.localScale = new Vector3(9f, 1f, 9f);
-                Renderer r = ground.GetComponent<Renderer>();
-                RtsCatalog.ApplyColor(r, new Color(0.24f, 0.36f, 0.20f));
-            }
-
-            // Create North Gate visual pillars so the strategic chokepoint is clearly visible
-            if (GameObject.Find("NorthGate_Markers") == null)
-            {
-                GameObject gateRoot = new GameObject("NorthGate_Markers");
-                gateRoot.transform.position = ZonePositions[MapZone.NorthGate];
-
-                GameObject leftWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                leftWall.name = "GateWall_West";
-                leftWall.transform.SetParent(gateRoot.transform, false);
-                leftWall.transform.localPosition = new Vector3(-11f, 1.2f, 0f);
-                leftWall.transform.localScale = new Vector3(10f, 2.4f, 2.0f);
-                RtsCatalog.ApplyColor(leftWall.GetComponent<Renderer>(), new Color(0.42f, 0.40f, 0.38f));
-
-                GameObject rightWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                rightWall.name = "GateWall_East";
-                rightWall.transform.SetParent(gateRoot.transform, false);
-                rightWall.transform.localPosition = new Vector3(11f, 1.2f, 0f);
-                rightWall.transform.localScale = new Vector3(10f, 2.4f, 2.0f);
-                RtsCatalog.ApplyColor(rightWall.GetComponent<Renderer>(), new Color(0.42f, 0.40f, 0.38f));
-            }
+            RtsVisualFactory.DecorateMapEnvironment(ZonePositions);
         }
 
         public void SpawnResourceCluster(ResourceType type, Vector3 center, int count, MapZone zone)
@@ -200,35 +171,10 @@ namespace CSE377.RTS.Core
             for (int i = 0; i < count; i++)
             {
                 float angle = (i / (float)count) * Mathf.PI * 2f;
-                Vector3 pos = center + new Vector3(Mathf.Cos(angle) * 2.3f, 0f, Mathf.Sin(angle) * 2.3f);
+                Vector3 pos = center + new Vector3(Mathf.Cos(angle) * 2.5f, 0f, Mathf.Sin(angle) * 2.5f);
 
-                GameObject go;
-                Color nodeColor;
-                Vector3 scale;
-
-                if (type == ResourceType.Wood)
-                {
-                    go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    nodeColor = new Color(0.12f, 0.52f, 0.16f);
-                    scale = new Vector3(1.2f, 1.6f, 1.2f);
-                }
-                else if (type == ResourceType.Food)
-                {
-                    go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    nodeColor = new Color(0.85f, 0.25f, 0.35f);
-                    scale = new Vector3(1.3f, 0.9f, 1.3f);
-                }
-                else
-                {
-                    go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    nodeColor = new Color(0.95f, 0.78f, 0.15f);
-                    scale = new Vector3(1.4f, 1.1f, 1.4f);
-                }
-
-                go.name = $"Resource_{type}_{_nextEntityId++}";
-                go.transform.position = new Vector3(pos.x, scale.y * 0.5f, pos.z);
-                go.transform.localScale = scale;
-                RtsCatalog.ApplyColor(go.GetComponent<Renderer>(), nodeColor);
+                int entityId = _nextEntityId++;
+                GameObject go = RtsVisualFactory.BuildResourceVisual(type, pos, entityId);
 
                 ResourceNode node = go.AddComponent<ResourceNode>();
                 node.resourceType = type;
@@ -249,19 +195,13 @@ namespace CSE377.RTS.Core
 
             GameObject root = new GameObject($"Building_P{playerId + 1}_{type}_{id}");
             root.transform.position = new Vector3(position.x, 0f, position.z);
+            if (playerId == 1)
+            {
+                // Rotate Player 2 (North Base) buildings 180 deg so their gates/courtyards face South toward battle
+                root.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            }
 
-            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            body.name = "Body";
-            body.transform.SetParent(root.transform, false);
-            body.transform.localPosition = new Vector3(0f, def.size.y * 0.5f, 0f);
-            body.transform.localScale = def.size;
-
-            // Add distinct roof/tower accent per building type
-            GameObject accent = GameObject.CreatePrimitive(type == BuildingType.TownCenter ? PrimitiveType.Cylinder : PrimitiveType.Cube);
-            accent.name = "RoofAccent";
-            accent.transform.SetParent(root.transform, false);
-            accent.transform.localPosition = new Vector3(0f, def.size.y + 0.45f, 0f);
-            accent.transform.localScale = new Vector3(def.size.x * 0.65f, 0.8f, def.size.z * 0.65f);
+            RtsVisualFactory.BuildBuildingVisual(root, type, def, teamColor, playerId);
 
             BoxCollider rootCol = root.AddComponent<BoxCollider>();
             rootCol.center = new Vector3(0f, def.size.y * 0.5f, 0f);
@@ -285,30 +225,17 @@ namespace CSE377.RTS.Core
 
             GameObject root = new GameObject($"Unit_P{playerId + 1}_{type}_{id}");
             root.transform.position = new Vector3(position.x, 0f, position.z);
+            if (playerId == 1)
+            {
+                root.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            }
 
-            bool isMounted = type == UnitType.Cavalry || type == UnitType.HeavyKnight;
-            GameObject body = GameObject.CreatePrimitive(isMounted ? PrimitiveType.Cube : PrimitiveType.Capsule);
-            body.name = "UnitBody";
-            body.transform.SetParent(root.transform, false);
-            body.transform.localPosition = isMounted ? new Vector3(0f, 0.75f, 0f) : new Vector3(0f, 0.8f, 0f);
-            body.transform.localScale = isMounted ? new Vector3(0.85f, 0.85f, 1.45f) : new Vector3(0.75f, 0.8f, 0.75f);
-
-            // Weapon / class visual indicator
-            GameObject weapon = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            weapon.name = "WeaponAccent";
-            weapon.transform.SetParent(root.transform, false);
-            weapon.transform.localPosition = new Vector3(0.42f, 1.0f, 0.35f);
-            weapon.transform.localScale = type == UnitType.Spearman
-                ? new Vector3(0.12f, 0.12f, 1.5f)
-                : new Vector3(0.2f, 0.25f, 0.65f);
-            Collider wCol = weapon.GetComponent<Collider>();
-            if (wCol != null) Destroy(wCol);
-            RtsCatalog.ApplyColor(weapon.GetComponent<Renderer>(), new Color(0.85f, 0.85f, 0.88f));
+            RtsVisualFactory.BuildUnitVisual(root, type, teamColor, playerId, out _);
 
             CapsuleCollider rootCol = root.AddComponent<CapsuleCollider>();
-            rootCol.center = new Vector3(0f, 0.85f, 0f);
-            rootCol.radius = 0.55f;
-            rootCol.height = 1.7f;
+            rootCol.center = new Vector3(0f, 0.9f, 0f);
+            rootCol.radius = 0.62f;
+            rootCol.height = 1.85f;
 
             RtsUnit unit = root.AddComponent<RtsUnit>();
             unit.Initialize(id, playerId, type, teamColor);

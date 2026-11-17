@@ -53,6 +53,8 @@ namespace CSE377.RTS.Units
         private float _autoTargetCheckTimer;
         private Renderer[] _renderers;
         private GameObject _selectionRing;
+        private Transform _visualModelRoot;
+        private Vector3 _lastFramePos;
 
         // Client-side network interpolation state
         private Vector3 _netTargetPos;
@@ -91,12 +93,8 @@ namespace CSE377.RTS.Units
             visionRadius = def.visionRadius;
 
             _moveTarget = transform.position;
-            _renderers = GetComponentsInChildren<Renderer>(true);
-            foreach (Renderer r in _renderers)
-            {
-                if (r.gameObject.name == "SelectionRing" || r.gameObject.name == "WeaponAccent") continue;
-                RtsCatalog.ApplyColor(r, teamColor);
-            }
+            _lastFramePos = transform.position;
+            _visualModelRoot = transform.Find("VisualModelRoot");
 
             CreateSelectionRing();
             _renderers = GetComponentsInChildren<Renderer>(true);
@@ -265,6 +263,7 @@ namespace CSE377.RTS.Units
                     transform.position = Vector3.Lerp(transform.position, _netTargetPos, Time.deltaTime * 15f);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, _netTargetRotY, 0f), Time.deltaTime * 15f);
                 }
+                UpdateVisualAnimation();
                 return;
             }
 
@@ -302,6 +301,38 @@ namespace CSE377.RTS.Units
                 case UnitActionState.AttackingBuilding:
                     UpdateAttackingBuilding();
                     break;
+            }
+
+            UpdateVisualAnimation();
+        }
+
+        private void UpdateVisualAnimation()
+        {
+            if (_visualModelRoot == null) return;
+
+            float speedMoved = (transform.position - _lastFramePos).magnitude / Mathf.Max(0.0001f, Time.deltaTime);
+            _lastFramePos = transform.position;
+
+            bool isWalking = speedMoved > 0.25f;
+            float phase = (Time.time * 11f) + (unitId * 1.3f);
+
+            if (isWalking)
+            {
+                float bobY = Mathf.Abs(Mathf.Sin(phase)) * 0.11f;
+                float swayZ = Mathf.Sin(phase) * 4.5f;
+                _visualModelRoot.localPosition = new Vector3(0f, bobY, 0f);
+                _visualModelRoot.localRotation = Quaternion.Euler(4f, 0f, swayZ);
+            }
+            else if (currentState == UnitActionState.AttackingUnit || currentState == UnitActionState.AttackingBuilding || currentState == UnitActionState.Gathering)
+            {
+                float swing = Mathf.Sin(Time.time * 9f + unitId) * 10f;
+                _visualModelRoot.localPosition = Vector3.zero;
+                _visualModelRoot.localRotation = Quaternion.Euler(Mathf.Max(0f, swing), 0f, 0f);
+            }
+            else
+            {
+                _visualModelRoot.localPosition = Vector3.Lerp(_visualModelRoot.localPosition, Vector3.zero, Time.deltaTime * 10f);
+                _visualModelRoot.localRotation = Quaternion.Slerp(_visualModelRoot.localRotation, Quaternion.identity, Time.deltaTime * 10f);
             }
         }
 
