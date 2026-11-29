@@ -228,7 +228,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CSE377.RTS.Networking.PhotonFusionBridge
   sessionRoomName: CSE377_RTS_Match_01
-  autoConnectPhotonIfSdkPresent: 1
+  autoConnectPhotonOnStart: 1
+  clientRetryIntervalSec: 2.5
 --- !u!114 &117518188
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -244,6 +245,7 @@ MonoBehaviour:
   roomName: CSE377_RTS_Match_01
   autoDetectRoleFromRuntime: 1
   isHostAuthority: 1
+  preferPurePhotonFusionTransport: 1
 --- !u!114 &117518189
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -265,18 +265,19 @@ namespace CSE377.RTS.UI
         private void DrawRightScenarioPanel()
         {
             float panelWidth = 310f;
-            Rect panelRect = new Rect(Screen.width - panelWidth - 10f, 54f, panelWidth, 258f);
-            DrawStyledPanel(panelRect, "MULTIPLAYER & TACTICAL CONTROLS",
+            Rect panelRect = new Rect(Screen.width - panelWidth - 10f, 54f, panelWidth, 266f);
+            DrawStyledPanel(panelRect, "PHOTON FUSION 2 & TACTICAL CONTROLS",
                 new Color(0.07f, 0.10f, 0.16f, 0.94f),
                 new Color(0.55f, 0.46f, 0.22f, 0.95f));
 
             int localPid = RtsGameManager.Instance.LocalPlayerId;
             RtsNetworkManager net = RtsNetworkManager.Instance;
             string roleStr = net != null ? (net.IsHostAuthority ? "HOST (P1)" : "CLIENT (P2)") : "LOCAL";
-            string peerStr = net != null && net.IsPeerConnected ? "<color=#5CFF7A>CONNECTED (2 Players)</color>" : "<color=#FFD166>WAITING (1 Player)</color>";
+            string transportStr = net != null ? net.TransportModeLabel : "Offline";
+            string statusColor = (net != null && net.IsPeerConnected) ? "#5CFF7A" : "#FFD166";
 
-            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 26f, panelWidth - 24f, 36f),
-                $"<b>Room:</b> {(net != null ? net.roomName : "Local")} | <b>Role:</b> {roleStr}\n<b>Peer Status:</b> {peerStr}", _bodyStyle);
+            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 24f, panelWidth - 24f, 38f),
+                $"<b>Session:</b> {(net != null ? net.roomName : "Local")} ({roleStr})\n<b>Photon:</b> <color={statusColor}>{transportStr}</color>", _bodyStyle);
 
             GUI.backgroundColor = new Color(0.25f, 0.52f, 0.85f);
             string switchText = localPid == 0 ? "Switch POV -> Player 2 (Red)" : "Switch POV -> Player 1 (Blue)";

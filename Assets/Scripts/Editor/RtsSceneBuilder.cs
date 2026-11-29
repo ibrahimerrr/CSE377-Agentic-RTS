@@ -153,6 +153,7 @@ namespace CSE377.RTS.Editor
             BuildReport report = BuildPipeline.BuildPlayer(opts);
             if (report.summary.result == BuildResult.Succeeded)
             {
+                CopyPhotonLocalConfigToBuilds();
                 Debug.Log($"[CSE377 RTS] Build succeeded: {Path.GetFullPath(BuildExeRelativePath)}. Launching Player 2...");
                 LaunchExistingPlayer2();
             }
@@ -162,9 +163,21 @@ namespace CSE377.RTS.Editor
             }
         }
 
+        private static void CopyPhotonLocalConfigToBuilds()
+        {
+            string srcConfig = Path.GetFullPath("PhotonAppSettings.local.json");
+            if (File.Exists(srcConfig))
+            {
+                Directory.CreateDirectory("Builds");
+                string dstConfig = Path.GetFullPath(Path.Combine("Builds", "PhotonAppSettings.local.json"));
+                File.Copy(srcConfig, dstConfig, overwrite: true);
+            }
+        }
+
         [MenuItem("CSE377 RTS/4. Launch Existing Player 2 (.exe)")]
         public static void LaunchExistingPlayer2()
         {
+            CopyPhotonLocalConfigToBuilds();
             string fullPath = Path.GetFullPath(BuildExeRelativePath);
             if (!File.Exists(fullPath))
             {
