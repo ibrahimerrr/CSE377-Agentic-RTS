@@ -109,23 +109,23 @@ namespace CSE377.RTS.Core
         {
             EnsureGroundAndZoneMarkers();
 
-            // Spawn Resource Nodes (South / Player 1 and North / Player 2 + Contested Center)
+            // Mirror-symmetric Resource Nodes for Player 1 (South) and Player 2 (North)
             SpawnResourceCluster(ResourceType.Wood, new Vector3(-16f, 0f, -22f), 4, MapZone.WestForest);
             SpawnResourceCluster(ResourceType.Food, new Vector3(13f, 0f, -24f), 3, MapZone.SouthBase);
             SpawnResourceCluster(ResourceType.Gold, new Vector3(17f, 0f, -15f), 3, MapZone.EastGoldMine);
 
-            SpawnResourceCluster(ResourceType.Wood, new Vector3(-16f, 0f, 24f), 4, MapZone.NorthBase);
-            SpawnResourceCluster(ResourceType.Food, new Vector3(13f, 0f, 25f), 3, MapZone.NorthBase);
-            SpawnResourceCluster(ResourceType.Gold, new Vector3(17f, 0f, 18f), 3, MapZone.NorthBase);
+            SpawnResourceCluster(ResourceType.Wood, new Vector3(16f, 0f, 22f), 4, MapZone.NorthBase);
+            SpawnResourceCluster(ResourceType.Food, new Vector3(-13f, 0f, 24f), 3, MapZone.NorthBase);
+            SpawnResourceCluster(ResourceType.Gold, new Vector3(-17f, 0f, 15f), 3, MapZone.NorthBase);
 
-            // Player 1 (Blue - South Base) initial buildings & units
+            // Player 1 (Blue - South Base): Equal starting buildings & idle units
             SpawnBuilding(0, BuildingType.TownCenter, new Vector3(0f, 0f, -26f), MapZone.SouthBase);
             SpawnBuilding(0, BuildingType.Barracks, new Vector3(-8f, 0f, -20f), MapZone.SouthBase);
             SpawnBuilding(0, BuildingType.ArcheryRange, new Vector3(8f, 0f, -20f), MapZone.SouthBase);
 
-            RtsUnit w1 = SpawnUnit(0, UnitType.Worker, new Vector3(-4f, 0f, -23f));
-            RtsUnit w2 = SpawnUnit(0, UnitType.Worker, new Vector3(0f, 0f, -22f));
-            RtsUnit w3 = SpawnUnit(0, UnitType.Worker, new Vector3(4f, 0f, -23f));
+            SpawnUnit(0, UnitType.Worker, new Vector3(-4f, 0f, -23f));
+            SpawnUnit(0, UnitType.Worker, new Vector3(0f, 0f, -22.5f));
+            SpawnUnit(0, UnitType.Worker, new Vector3(4f, 0f, -23f));
 
             SpawnUnit(0, UnitType.Spearman, new Vector3(-3f, 0f, -15f));
             SpawnUnit(0, UnitType.Spearman, new Vector3(0f, 0f, -15f));
@@ -135,24 +135,22 @@ namespace CSE377.RTS.Core
             SpawnUnit(0, UnitType.Archer, new Vector3(1.5f, 0f, -17f));
             SpawnUnit(0, UnitType.Archer, new Vector3(4f, 0f, -17f));
 
-            // Assign two starting workers to gather automatically so economy is active
-            ResourceNode nearestWood = FindNearestResource(ResourceType.Wood, w1.transform.position);
-            if (nearestWood != null) w1.CommandGather(nearestWood);
-            ResourceNode nearestFood = FindNearestResource(ResourceType.Food, w3.transform.position);
-            if (nearestFood != null) w3.CommandGather(nearestFood);
+            // Player 2 (Red - North Base): Exact mirror-symmetric Age I buildings & idle units
+            SpawnBuilding(1, BuildingType.TownCenter, new Vector3(0f, 0f, 26f), MapZone.NorthBase);
+            SpawnBuilding(1, BuildingType.Barracks, new Vector3(8f, 0f, 20f), MapZone.NorthBase);
+            SpawnBuilding(1, BuildingType.ArcheryRange, new Vector3(-8f, 0f, 20f), MapZone.NorthBase);
 
-            // Player 2 (Red - North Base, Hidden under Fog of War initially)
-            SpawnBuilding(1, BuildingType.TownCenter, new Vector3(0f, 0f, 28f), MapZone.NorthBase);
-            SpawnBuilding(1, BuildingType.Barracks, new Vector3(-8f, 0f, 22f), MapZone.NorthBase);
-            SpawnBuilding(1, BuildingType.Stable, new Vector3(8f, 0f, 22f), MapZone.NorthBase);
-            _players[1].UnlockTech(TechType.Age2);
+            SpawnUnit(1, UnitType.Worker, new Vector3(4f, 0f, 23f));
+            SpawnUnit(1, UnitType.Worker, new Vector3(0f, 0f, 22.5f));
+            SpawnUnit(1, UnitType.Worker, new Vector3(-4f, 0f, 23f));
 
-            SpawnUnit(1, UnitType.Worker, new Vector3(-4f, 0f, 25f));
-            SpawnUnit(1, UnitType.Worker, new Vector3(4f, 0f, 25f));
-            SpawnUnit(1, UnitType.Spearman, new Vector3(-3f, 0f, 19f));
-            SpawnUnit(1, UnitType.Spearman, new Vector3(3f, 0f, 19f));
-            SpawnUnit(1, UnitType.Cavalry, new Vector3(-4f, 0f, 16f));
-            SpawnUnit(1, UnitType.Cavalry, new Vector3(4f, 0f, 16f));
+            SpawnUnit(1, UnitType.Spearman, new Vector3(3f, 0f, 15f));
+            SpawnUnit(1, UnitType.Spearman, new Vector3(0f, 0f, 15f));
+            SpawnUnit(1, UnitType.Spearman, new Vector3(-3f, 0f, 15f));
+            SpawnUnit(1, UnitType.Archer, new Vector3(4f, 0f, 17f));
+            SpawnUnit(1, UnitType.Archer, new Vector3(1.5f, 0f, 17f));
+            SpawnUnit(1, UnitType.Archer, new Vector3(-1.5f, 0f, 17f));
+            SpawnUnit(1, UnitType.Archer, new Vector3(-4f, 0f, 17f));
 
             RecalculatePopulations();
             if (FogOfWarManager.Instance != null)

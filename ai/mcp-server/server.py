@@ -64,26 +64,26 @@ def _default_player_2_snapshot() -> Dict[str, Any]:
         "session_id": "player_2",
         "player_id": 1,
         "player_name": "Player 2 (Red)",
-        "current_age": 2,
+        "current_age": 1,
         "visibility_filtered": True,
         "resources": {
             "wood": 420,
             "food": 300,
             "gold": 250,
-            "population": 6,
+            "population": 10,
             "population_cap": 25
         },
         "own_units": [
-            {"unit_type": "Worker", "count": 2, "zone": "NorthBase"},
-            {"unit_type": "Spearman", "count": 2, "zone": "NorthBase"},
-            {"unit_type": "Cavalry", "count": 2, "zone": "NorthBase"}
+            {"unit_type": "Worker", "count": 3, "zone": "NorthBase"},
+            {"unit_type": "Spearman", "count": 3, "zone": "NorthBase"},
+            {"unit_type": "Archer", "count": 4, "zone": "NorthBase"}
         ],
         "own_buildings": [
             {"building_type": "TownCenter", "hp": 800, "max_hp": 800, "zone": "NorthBase", "queue_count": 0},
             {"building_type": "Barracks", "hp": 450, "max_hp": 450, "zone": "NorthBase", "queue_count": 0},
-            {"building_type": "Stable", "hp": 480, "max_hp": 480, "zone": "NorthBase", "queue_count": 0}
+            {"building_type": "ArcheryRange", "hp": 400, "max_hp": 400, "zone": "NorthBase", "queue_count": 0}
         ],
-        "unlocked_technologies": ["Age2"],
+        "unlocked_technologies": [],
         "visible_enemies": [],
         "visible_enemy_buildings": [],
         "recent_events": []

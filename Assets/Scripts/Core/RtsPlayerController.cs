@@ -15,12 +15,12 @@ namespace CSE377.RTS.Core
         public static RtsPlayerController Instance { get; private set; }
 
         [Header("Camera Settings")]
-        public float panSpeed = 24f;
-        public float zoomSpeed = 2.5f;
+        public float panSpeed = 26f;
+        public float zoomSpeed = 3.2f;
         public float minHeight = 12f;
-        public float maxHeight = 42f;
-        public Vector2 xBounds = new Vector2(-38f, 38f);
-        public Vector2 zBounds = new Vector2(-46f, 46f);
+        public float maxHeight = 44f;
+        public Vector2 xBounds = new Vector2(-55f, 55f);
+        public Vector2 zBounds = new Vector2(-78f, 78f);
 
         private readonly List<RtsUnit> _selectedUnits = new List<RtsUnit>();
         private RtsBuilding _selectedBuilding;
@@ -40,6 +40,13 @@ namespace CSE377.RTS.Core
         private void Awake()
         {
             Instance = this;
+
+            // Ensure old Inspector-serialized scene values (e.g. zBounds.y = 36) never clamp North Base camera
+            if (xBounds.x > -55f) xBounds.x = -55f;
+            if (xBounds.y < 55f) xBounds.y = 55f;
+            if (zBounds.x > -78f) zBounds.x = -78f;
+            if (zBounds.y < 78f) zBounds.y = 78f;
+            if (maxHeight < 44f) maxHeight = 44f;
         }
 
         private void Start()
@@ -58,14 +65,14 @@ namespace CSE377.RTS.Core
 
             if (playerId == 1)
             {
-                // Player 2 (Red - North Base at Z=+28): Position behind North Base and look South (-Z) toward Blue!
-                _mainCam.transform.position = new Vector3(0f, 24f, 40f);
+                // Player 2 (Red - North Base at Z=+26): Center base at Z=+23 in viewport (24 / tan(52°) = 18.8 offset -> Z=+42)
+                _mainCam.transform.position = new Vector3(0f, 24f, 43f);
                 _mainCam.transform.rotation = Quaternion.Euler(52f, 180f, 0f);
             }
             else
             {
-                // Player 1 (Blue - South Base at Z=-26): Position behind South Base and look North (+Z) toward Red!
-                _mainCam.transform.position = new Vector3(0f, 24f, -38f);
+                // Player 1 (Blue - South Base at Z=-26): Center base at Z=-23 in viewport (Z=-43)
+                _mainCam.transform.position = new Vector3(0f, 24f, -43f);
                 _mainCam.transform.rotation = Quaternion.Euler(52f, 0f, 0f);
             }
         }
@@ -123,7 +130,18 @@ namespace CSE377.RTS.Core
                 float scroll = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(scroll) > 0.01f)
                 {
-                    pos.y = Mathf.Clamp(pos.y - Mathf.Sign(scroll) * zoomSpeed, minHeight, maxHeight);
+                    // Zoom along the camera's forward ray so the ground focus point stays centered when zooming out
+                    float targetY = Mathf.Clamp(pos.y - Mathf.Sign(scroll) * zoomSpeed, minHeight, maxHeight);
+                    float deltaY = targetY - pos.y;
+                    if (Mathf.Abs(deltaY) > 0.001f && Mathf.Abs(_mainCam.transform.forward.y) > 0.1f)
+                    {
+                        float rayStep = deltaY / _mainCam.transform.forward.y;
+                        pos += _mainCam.transform.forward * rayStep;
+                    }
+                    else
+                    {
+                        pos.y = targetY;
+                    }
                 }
             }
 

@@ -199,24 +199,30 @@ namespace CSE377.RTS.Core
 
                 case BuildingType.ArcheryRange:
                 {
-                    // Archery Pavilion + Watchtower + Tent + Barrels + Bullseye Target
-                    GameObject range = SpawnKenneyModel("Hexagon", "building-archery", root.transform, new Vector3(-0.2f, 0.2f, 0.15f), 2.5f, 0f);
-                    SpawnKenneyModel("Castle", "tower-hexagon-top", root.transform, new Vector3(-1.0f, 0.2f, 0.85f), 2.6f, 0f);
-                    SpawnKenneyModel("Survival", "tent-canvas", root.transform, new Vector3(0.65f, 0.2f, 0.55f), 1.65f, 180f, "colormap", Color.Lerp(Color.white, teamColor, 0.35f));
-                    SpawnKenneyModel("Dungeon", "barrel", root.transform, new Vector3(-1.1f, 0.2f, -0.95f), 0.7f, 0f);
+                    // Open-courtyard Archery Lodge + Square Watchtower + Pavilion + Dual Bullseye Targets (no hexagon outer wall)
+                    string stallModel = playerId == 0 ? "stall-green" : "stall-red";
+                    GameObject lodge = SpawnKenneyModel("Hexagon", "unit-house", root.transform, new Vector3(-0.45f, 0.2f, 0.45f), 2.35f, 0f);
+                    SpawnKenneyModel("Castle", "tower-square-roof", root.transform, new Vector3(-1.05f, 0.2f, 0.85f), 2.75f, 0f);
+                    SpawnKenneyModel("Town", stallModel, root.transform, new Vector3(0.75f, 0.2f, 0.55f), 1.65f, 180f, "colormap", bannerTint);
+                    SpawnKenneyModel("Dungeon", "barrel", root.transform, new Vector3(-1.15f, 0.2f, -0.85f), 0.72f, 0f);
+                    SpawnKenneyModel("Town", bannerModel, root.transform, new Vector3(-1.35f, 0.2f, -1.25f), 1.55f, 0f, "colormap", bannerTint);
 
-                    if (range == null)
+                    if (lodge == null)
                     {
-                        CreatePart(PrimitiveType.Cube, root.transform, "RangeFallback", new Vector3(0f, 1.1f, 0f), new Vector3(2.6f, 1.8f, 2.6f), Vector3.zero, woodColor);
+                        CreatePart(PrimitiveType.Cube, root.transform, "RangeFallback", new Vector3(-0.3f, 1.1f, 0.3f), new Vector3(2.2f, 1.8f, 2.0f), Vector3.zero, woodColor);
                     }
 
-                    // Archery Bullseye Target in Courtyard
-                    CreatePart(PrimitiveType.Cylinder, root.transform, "TargetStand", new Vector3(0.95f, 0.65f, -1.05f), new Vector3(0.12f, 0.55f, 0.12f), new Vector3(-15f, 0f, 0f), woodColor);
-                    CreatePart(PrimitiveType.Cylinder, root.transform, "TargetOuter", new Vector3(0.95f, 0.95f, -1.12f), new Vector3(0.65f, 0.06f, 0.65f), new Vector3(90f, 0f, 0f), Color.white);
-                    CreatePart(PrimitiveType.Cylinder, root.transform, "TargetRedRing", new Vector3(0.95f, 0.95f, -1.15f), new Vector3(0.42f, 0.07f, 0.42f), new Vector3(90f, 0f, 0f), new Color(0.9f, 0.2f, 0.2f));
-                    CreatePart(PrimitiveType.Cylinder, root.transform, "TargetBullseye", new Vector3(0.95f, 0.95f, -1.18f), new Vector3(0.18f, 0.08f, 0.18f), new Vector3(90f, 0f, 0f), goldColor);
+                    // Dual Archery Bullseye Targets in Open Courtyard
+                    float[] targetXs = { 0.35f, 1.15f };
+                    foreach (float tx in targetXs)
+                    {
+                        CreatePart(PrimitiveType.Cylinder, root.transform, "TargetStand", new Vector3(tx, 0.65f, -1.05f), new Vector3(0.11f, 0.52f, 0.11f), new Vector3(-15f, 0f, 0f), woodColor);
+                        CreatePart(PrimitiveType.Cylinder, root.transform, "TargetOuter", new Vector3(tx, 0.95f, -1.12f), new Vector3(0.60f, 0.06f, 0.60f), new Vector3(90f, 0f, 0f), Color.white);
+                        CreatePart(PrimitiveType.Cylinder, root.transform, "TargetRedRing", new Vector3(tx, 0.95f, -1.15f), new Vector3(0.38f, 0.07f, 0.38f), new Vector3(90f, 0f, 0f), new Color(0.9f, 0.2f, 0.2f));
+                        CreatePart(PrimitiveType.Cylinder, root.transform, "TargetBullseye", new Vector3(tx, 0.95f, -1.18f), new Vector3(0.16f, 0.08f, 0.16f), new Vector3(90f, 0f, 0f), goldColor);
+                    }
 
-                    CreatePart(PrimitiveType.Cube, root.transform, "TeamBannerTop", new Vector3(-1.0f, 2.95f, 0.85f), new Vector3(0.75f, 0.35f, 0.12f), Vector3.zero, teamColor);
+                    CreatePart(PrimitiveType.Cube, root.transform, "TeamBannerTop", new Vector3(-1.05f, 3.05f, 0.85f), new Vector3(0.75f, 0.35f, 0.12f), Vector3.zero, teamColor);
                     break;
                 }
 
@@ -533,14 +539,15 @@ namespace CSE377.RTS.Core
         // =====================================================================
         public static void DecorateMapEnvironment(Dictionary<MapZone, Vector3> zonePositions)
         {
-            if (GameObject.Find("RTS_Ground") == null)
+            GameObject ground = GameObject.Find("RTS_Ground");
+            if (ground == null)
             {
-                GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
                 ground.name = "RTS_Ground";
                 ground.transform.position = Vector3.zero;
-                ground.transform.localScale = new Vector3(9.5f, 1f, 9.5f);
                 RtsCatalog.ApplyColor(ground.GetComponent<Renderer>(), new Color(0.25f, 0.42f, 0.21f));
             }
+            ground.transform.localScale = new Vector3(24f, 1f, 24f);
 
             GameObject existingGate = GameObject.Find("NorthGate_Markers");
             if (existingGate != null)

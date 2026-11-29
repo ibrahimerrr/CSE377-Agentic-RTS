@@ -264,8 +264,8 @@ namespace CSE377.RTS.UI
 
         private void DrawRightScenarioPanel()
         {
-            float panelWidth = 310f;
-            Rect panelRect = new Rect(Screen.width - panelWidth - 10f, 54f, panelWidth, 266f);
+            float panelWidth = 315f;
+            Rect panelRect = new Rect(Screen.width - panelWidth - 10f, 54f, panelWidth, 276f);
             DrawStyledPanel(panelRect, "PHOTON FUSION 2 & TACTICAL CONTROLS",
                 new Color(0.07f, 0.10f, 0.16f, 0.94f),
                 new Color(0.55f, 0.46f, 0.22f, 0.95f));
@@ -276,12 +276,12 @@ namespace CSE377.RTS.UI
             string transportStr = net != null ? net.TransportModeLabel : "Offline";
             string statusColor = (net != null && net.IsPeerConnected) ? "#5CFF7A" : "#FFD166";
 
-            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 24f, panelWidth - 24f, 38f),
+            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 24f, panelWidth - 24f, 46f),
                 $"<b>Session:</b> {(net != null ? net.roomName : "Local")} ({roleStr})\n<b>Photon:</b> <color={statusColor}>{transportStr}</color>", _bodyStyle);
 
             GUI.backgroundColor = new Color(0.25f, 0.52f, 0.85f);
             string switchText = localPid == 0 ? "Switch POV -> Player 2 (Red)" : "Switch POV -> Player 1 (Blue)";
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 62f, panelWidth - 20f, 25f), switchText))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 72f, panelWidth - 20f, 25f), switchText))
             {
                 int nextPid = localPid == 0 ? 1 : 0;
                 RtsGameManager.Instance.LocalPlayerId = nextPid;
@@ -293,7 +293,7 @@ namespace CSE377.RTS.UI
 
             bool fowOn = FogOfWarManager.Instance != null && FogOfWarManager.Instance.enableFogOfWar;
             GUI.backgroundColor = fowOn ? new Color(0.20f, 0.65f, 0.42f) : new Color(0.75f, 0.45f, 0.20f);
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 90f, panelWidth - 20f, 25f), $"Fog of War: {(fowOn ? "ENABLED (Safe)" : "DISABLED (Debug)")}"))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 100f, panelWidth - 20f, 25f), $"Fog of War: {(fowOn ? "ENABLED (Safe)" : "DISABLED (Debug)")}"))
             {
                 if (FogOfWarManager.Instance != null)
                 {
@@ -303,7 +303,7 @@ namespace CSE377.RTS.UI
             }
 
             GUI.backgroundColor = new Color(0.82f, 0.52f, 0.18f);
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 118f, panelWidth - 20f, 26f), "Spawn 4 Enemy Cavalry @ North Gate"))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 128f, panelWidth - 20f, 26f), "Spawn 4 Enemy Cavalry @ North Gate"))
             {
                 if (net != null)
                 {
@@ -316,7 +316,7 @@ namespace CSE377.RTS.UI
             }
 
             GUI.backgroundColor = new Color(0.22f, 0.62f, 0.82f);
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 147f, panelWidth - 20f, 26f), "Move My Army -> North Gate"))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 157f, panelWidth - 20f, 26f), "Move My Army -> North Gate"))
             {
                 if (net != null)
                 {
@@ -334,7 +334,7 @@ namespace CSE377.RTS.UI
             }
 
             GUI.backgroundColor = new Color(0.88f, 0.26f, 0.26f);
-            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 176f, panelWidth - 20f, 28f), "ALL-OUT ATTACK -> Enemy Base!"))
+            if (GUI.Button(new Rect(panelRect.x + 10f, panelRect.y + 186f, panelWidth - 20f, 28f), "ALL-OUT ATTACK -> Enemy Base!"))
             {
                 if (net != null)
                 {
@@ -354,7 +354,7 @@ namespace CSE377.RTS.UI
             int visibleEnemyCount = FogOfWarManager.Instance != null
                 ? FogOfWarManager.Instance.GetVisibleEnemyUnitsForPlayer(localPid).Count
                 : 0;
-            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 208f, panelWidth - 24f, 44f),
+            GUI.Label(new Rect(panelRect.x + 12f, panelRect.y + 218f, panelWidth - 24f, 44f),
                 $"<b>Visible Enemy Units (FoW):</b> {visibleEnemyCount}\n<b>Sync Packets Sent/Recv:</b> {(net != null ? $"{net.PacketsSent}/{net.PacketsReceived}" : "0/0")}", _bodyStyle);
         }
 

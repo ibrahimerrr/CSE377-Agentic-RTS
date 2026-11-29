@@ -110,15 +110,16 @@ namespace CSE377.RTS.Editor
             return mat;
         }
 
-        [MenuItem("CSE377 RTS/2. Configure Windowed Mode (1280x720)")]
+        [MenuItem("CSE377 RTS/2. Configure Windowed Mode (1600x900 Resizable)")]
         public static void ConfigureWindowedSettings()
         {
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-            PlayerSettings.defaultScreenWidth = 1280;
-            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.defaultScreenWidth = 1600;
+            PlayerSettings.defaultScreenHeight = 900;
+            PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = true;
             AssetDatabase.SaveAssets();
-            Debug.Log("[CSE377 RTS] Configured Windowed 1280x720 + RunInBackground=true.");
+            Debug.Log("[CSE377 RTS] Configured Resizable Windowed 1600x900 + RunInBackground=true.");
         }
 
         [MenuItem("CSE377 RTS/3. Build & Launch Player 2 (.exe) for M3 Multiplayer")]
@@ -188,7 +189,7 @@ namespace CSE377.RTS.Editor
             ProcessStartInfo psi = new ProcessStartInfo
             {
                 FileName = fullPath,
-                Arguments = "--player2 -screen-fullscreen 0 -screen-width 1280 -screen-height 720",
+                Arguments = "--player2 -screen-fullscreen 0 -screen-width 1600 -screen-height 900",
                 UseShellExecute = true
             };
             Process.Start(psi);
