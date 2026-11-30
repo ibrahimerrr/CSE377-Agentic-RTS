@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CSE-377 IEEE Technical Report — Agentic Multiplayer RTS</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 15mm 14mm 16mm 14mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-size: 9.6pt;
+      line-height: 1.32;
+      color: #111;
+      margin: 0;
+      padding: 0;
+      background: #fff;
+    }
+    .page-container {
+      max-width: 182mm;
+      margin: 0 auto;
+      padding: 4mm 0;
+    }
+    header.ieee-title {
+      text-align: center;
+      margin-bottom: 10pt;
+      border-bottom: 0.6pt solid #333;
+      padding-bottom: 8pt;
+    }
+    header.ieee-title h1 {
+      font-size: 16.5pt;
+      font-weight: bold;
+      line-height: 1.18;
+      margin: 0 0 6pt 0;
+    }
+    header.ieee-title .author {
+      font-size: 10.5pt;
+      margin: 2pt 0;
+    }
+    header.ieee-title .affil {
+      font-size: 9pt;
+      font-style: italic;
+      color: #333;
+    }
+    .two-col {
+      column-count: 2;
+      column-gap: 6.5mm;
+      text-align: justify;
+    }
+    .abstract-box {
+      font-size: 9pt;
+      font-weight: normal;
+      margin-bottom: 7pt;
+    }
+    .abstract-box strong {
+      font-style: italic;
+    }
+    .keywords {
+      font-size: 8.8pt;
+      margin-bottom: 9pt;
+    }
+    .keywords strong {
+      font-style: italic;
+    }
+    h2 {
+      font-size: 10.2pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      text-align: center;
+      margin: 9pt 0 4pt 0;
+      letter-spacing: 0.3pt;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 9.6pt;
+      font-style: italic;
+      font-weight: bold;
+      margin: 6pt 0 2.5pt 0;
+      break-after: avoid;
+    }
+    p {
+      margin: 0 0 5pt 0;
+      text-indent: 1em;
+    }
+    p.no-indent {
+      text-indent: 0;
+    }
+    ul, ol {
+      margin: 2pt 0 5pt 0;
+      padding-left: 14pt;
+    }
+    li {
+      margin-bottom: 2pt;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.3pt;
+      background: #f4f4f4;
+      padding: 0 2pt;
+    }
+    pre {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 7.6pt;
+      line-height: 1.22;
+      background: #f7f7f7;
+      border: 0.5pt solid #ccc;
+      padding: 4pt 5pt;
+      margin: 4pt 0 6pt 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      break-inside: avoid;
+    }
+    .span-all {
+      column-span: all;
+      margin: 7pt 0;
+    }
+    table.ieee-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8pt;
+      margin: 3pt 0 6pt 0;
+      break-inside: avoid;
+    }
+    table.ieee-table caption {
+      font-size: 8.3pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-bottom: 3pt;
+      text-align: center;
+    }
+    table.ieee-table th, table.ieee-table td {
+      border-top: 0.5pt solid #222;
+      border-bottom: 0.5pt solid #222;
+      padding: 2.5pt 3.5pt;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.ieee-table thead th {
+      border-top: 1pt solid #000;
+      border-bottom: 0.8pt solid #000;
+      font-weight: bold;
+      background: #fafafa;
+    }
+    table.ieee-table tbody tr:last-child td {
+      border-bottom: 1pt solid #000;
+    }
+    .arch-diagram {
+      border: 0.6pt solid #444;
+      background: #fbfbfb;
+      padding: 6pt;
+      text-align: center;
+      font-family: Consolas, monospace;
+      font-size: 7.8pt;
+      line-height: 1.28;
+      break-inside: avoid;
+    }
+    .fig-caption {
+      font-size: 8.3pt;
+      text-align: center;
+      margin-top: 3pt;
+    }
+    @media screen {
+      body { background: #e6e8ec; padding: 16px 0; }
+      .page-container {
+        background: #fff;
+        max-width: 210mm;
+        padding: 15mm 14mm;
+        box-shadow: 0 4px 18px rgba(0,0,0,0.15);
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="page-container">
+  <header class="ieee-title">
+    <h1>Agentic Strategic Commander for Multiplayer Real-Time Strategy Games Using Custom MCP Tools, Local RAG, and Semantic Action Masking</h1>
+    <div class="author">Solo Project Submission — CSE-377 Game Programming</div>
+    <div class="affil">Department of Computer Engineering &bull; Unity 6 (6000.3.28f1) &bull; Photon Fusion 2 (v2.1.3) &bull; Ollama (qwen2.5:7b)</div>
+  </header>
+
+  <div class="two-col">
+    <div class="abstract-box">
+      <strong>Abstract&mdash;</strong>Modern Large Language Models (LLMs) face severe reliability and fairness barriers in competitive Real-Time Strategy (RTS) games: monolithic state prompts risk leaking hidden Fog-of-War information, raw numerical state vectors fail to convey tactical meaning to compact local models, and unconstrained text generation emits illegal or stale commands. This paper presents an end-to-end 3D Agentic Multiplayer RTS developed in Unity 6 with Photon Fusion 2 Host-Client networking and a decoupled Python AI stack combining a Custom Model Context Protocol (MCP) Server, Okapi BM25 Retrieval-Augmented Generation (RAG), Derived Semantic State with Two-Layer Action Masking, and Human-in-the-Loop (HITL) Double Validation. Exposing eight narrow, session-isolated MCP tools and a 16-chunk knowledge base, a local <code>qwen2.5:7b</code> model (<code>temperature=0.0</code>) generates schema-verified <code>ActionPlan</code> proposals without ever observing hidden opponent state. Across 16 evaluation test cases, the system achieves 100.0% tool-call accuracy (14/14), 0.0% invalid-action emission rate, 100.0% validator and stale-state rejection accuracy, 100.0% prompt-injection resistance (0 Fog-of-War leaks), and a mean warm latency of 7,124.70 ms (median 7,608.55 ms, fastest 4,415.34 ms). We further demonstrate how interpreted game phases (<code>ENEMY_ARMY_DESTROYED</code>, <code>POPULATION_AT_CAP</code>) resolve post-battle hallucinated training and discuss offline teacher-student distillation into a sub-100 ms kNN runtime policy (<em>Laya</em>).
+    </div>
+
+    <div class="keywords">
+      <strong>Index Terms&mdash;</strong>Real-Time Strategy, Model Context Protocol (MCP), Retrieval-Augmented Generation (RAG), Photon Fusion 2, Fog-of-War Security, Semantic Action Masking, Human-in-the-Loop Validation.
+    </div>
+
+    <h2>I. Introduction</h2>
+    <p class="no-indent">Real-Time Strategy (RTS) games require players to balance resource gathering, base expansion, technology progression, reconnaissance under Fog of War, and unit counter-play simultaneously. Embedding an agentic LLM commander into a live multiplayer RTS introduces four strict engineering constraints beyond conventional conversational AI: (1) <em>Information Fair-Play</em>, ensuring Player 1's AI advisor cannot read Player 2's unexplored units or stockpiles even under adversarial jailbreaks; (2) <em>Selective Tool Use</em>, querying narrow MCP tools on demand rather than dumping raw engine memory; (3) <em>Semantic Grounding</em>, translating raw counts into tactical game phases and citing explicit game rules via RAG; and (4) <em>Deterministic Human Control</em>, enforcing JSON Schema validation, human approval, and stale-state re-validation before network execution.</p>
+    <p>This work delivers a complete two-player 3D RTS running concurrently on one workstation—Player 1 in Unity Editor (<code>Host</code>) and Player 2 as a standalone Windows executable (<code>Client</code>)—synchronized via Photon Fusion 2 Cloud and assisted by a local Python MCP + RAG + Ollama stack.</p>
+
+    <h2>II. Game Design</h2>
+    <p class="no-indent">Gameplay follows a symmetric Age-of-Empires design across a 240&times;240 m map partitioned into six tactical zones (<code>SouthBase</code>, <code>NorthGate</code>, <code>CenterPlain</code>, <code>NorthBase</code>, <code>WestForest</code>, <code>EastGoldMine</code>) built procedurally from 157 CC0 3D Kenney models via <code>RtsVisualFactory.cs</code>.</p>
+    <ul>
+      <li><strong>Symmetric Match Start:</strong> Player 1 (Blue, <code>Z=-26</code>) and Player 2 (Red, <code>Z=+26</code>) start identically in Age I with <code>420W, 300F, 250G</code>, <code>Pop 10/25</code>, <code>TownCenter + Barracks + ArcheryRange</code>, and <code>3x Worker, 3x Spearman, 4x Archer</code> (all <code>Idle</code>).</li>
+      <li><strong>Resources (3) &amp; Buildings (4):</strong> Workers harvest <code>Wood</code>, <code>Food</code>, and <code>Gold</code> back to <code>TownCenter</code> (win/loss objective, trains <code>Worker</code>, researches <code>Age2</code>). <code>Barracks</code> (150W), <code>ArcheryRange</code> (150W 50G), and Age-II <code>Stable</code> (175W 75G) each grant +5 population cap and unlock unit tiers.</li>
+      <li><strong>Units (6) &amp; Combat Triangle:</strong> <code>Worker</code> (50F), <code>Spearman</code> (20W 60F, +10 bonus vs. Cavalry), <code>Archer</code> (45W 35G, parabolic arrow projectile, +5 bonus vs. Infantry), Age-II <code>Swordsman</code> (65F 30G), <code>Cavalry</code> (80F 45G, +7 bonus vs. Archer), and <code>HeavyKnight</code> (100F 75G).</li>
+      <li><strong>Technologies (4):</strong> <code>Age2</code> (250F 120G), <code>IronWeapons</code> (100F 80G, +3 melee dmg), <code>Fletching</code> (80W 70G, +2 Archer dmg &amp; +1.5 range), and <code>ScaleArmor</code> (100F 90G, Age II, +2 armor).</li>
+    </ul>
+
+    <div class="span-all">
+      <div class="arch-diagram">
+[Player 1: Unity Editor (Host)] &lt;=== Photon Fusion 2 (~500B RtsBinaryPacketCodec @ 32 Hz) ===&gt; [Player 2: RTS_Player2.exe (Client)]
+       | VisibilityService (FoW Filter)                                                               | VisibilityService (FoW Filter)
+       v (AiSafeSnapshot: player_1)                                                                   v (AiSafeSnapshot: player_2)
++------------------------------------------------------------------------------------------------------------------------------------+
+| Local Python AI Gateway (ThreadingHTTPServer :8765) — Strict Session Binding (player_1 vs. player_2 Isolated State Stores)         |
+|   +--&gt; Agent Runner (Ollama qwen2.5:7b, temp=0.0, &lt;=6 steps) &lt;--&gt; Custom MCP Server (8 Narrow Tools + Semantic State &amp; Soft Mask)  |
+|   +--&gt; Hybrid Okapi BM25 RAG Retriever (16 Chunks: units.json, technologies.json, rules_and_tactics.md with source_id citations)   |
+|   +--&gt; Schema &amp; Prerequisite Validator (action_plan.schema.json) --&gt; Unity AiCommanderPanel [APPROVE / REJECT] --&gt; Re-Validate!    |
++------------------------------------------------------------------------------------------------------------------------------------+
+      </div>
+      <div class="fig-caption">Fig. 1. End-to-end system architecture showing pre-model Fog-of-War filtering, session-isolated MCP tools, RAG retrieval, and HITL double validation.</div>
+    </div>
+
+    <h2>III. System Architecture</h2>
+    <p class="no-indent">As illustrated in Fig. 1, the 60 FPS Unity simulation is decoupled from Python AI inference via asynchronous HTTP requests to a multithreaded local gateway (<code>127.0.0.1:8765</code>). Unity's <code>RtsGameManager</code> maintains authoritative entity state and logs combat transitions (<code>UNDER_ATTACK</code>, <code>ENEMY_ARMY_DESTROYED</code>). Before any AI query, <code>AiSafeSnapshot.cs</code> serializes only allied entities and visible enemy groups within line-of-sight radii alongside an interpreted <code>AiSemanticStateDto</code>. Consequently, LLM latency never freezes frame rendering or multiplayer synchronization.</p>
+
+    <h2>IV. Multiplayer Method</h2>
+    <p class="no-indent">Networking uses the official <strong>Photon Fusion 2 SDK (<code>v2.1.3</code>)</strong> in Host-Client mode over Photon Cloud (region <code>eu</code>, session <code>CSE377_RTS_Match_01</code>). The Host executes authoritative harvesting, production timers, projectile/melee combat, and Town Center victory detection, while the Client transmits player or HITL-approved commands via <code>SendReliableDataToServer</code>.</p>
+    <p>To prevent MTU fragmentation observed with 3.8 KB JSON world snapshots—and avoiding raw Realtime <code>OpRaiseEvent</code> codes rejected by Fusion Cloud with <code>InvalidEventCode</code>—we engineered <code>RtsBinaryPacketCodec</code>, packing full unit, building, resource, and tech state into ~500-byte binary frames streamed via <code>SendReliableDataToPlayer</code> at <code>ReliableDataSendRate = 32</code>. Photon App IDs are loaded exclusively at runtime from git-ignored <code>PhotonAppSettings.local.json</code>.</p>
+
+    <h2>V. MCP and Agent Design</h2>
+    <h3>A. Eight Narrow MCP Tools</h3>
+    <p class="no-indent">Our custom JSON-RPC 2.0 server (<code>ai/mcp-server/server.py</code>) exposes eight narrow, read-only tools: <code>get_player_resources</code>, <code>get_army_status</code>, <code>get_visible_enemies</code>, <code>get_technology_status</code>, <code>get_recent_events</code>, <code>estimate_plan_cost</code>, <code>search_game_knowledge</code>, and <code>get_tactical_and_legal_actions</code>. Tool discipline instructions ensure technology tools are omitted on pure Age-I economy queries and encyclopedia questions invoke solely <code>search_game_knowledge</code>.</p>
+
+    <h3>B. Semantic State &amp; Two-Layer Action Masking</h3>
+    <p class="no-indent">Compact 7B models process each prompt statelessly and struggle to infer battle momentum from raw numbers alone. Our 8th MCP tool computes derived semantic descriptors—<code>phase</code> (<code>POPULATION_AT_CAP</code>, <code>UNDER_ATTACK</code>, <code>ENEMY_ARMY_DESTROYED</code>, <code>EARLY_ECONOMY</code>, <code>ARMY_ADVANTAGE</code>), <code>army_ratio</code>, and <code>resource_surplus</code>—paired with two filtering layers:</p>
+    <ol>
+      <li><strong>Hard Legal Action Mask:</strong> Excludes impossible actions (e.g., blocking <code>TRAIN_UNIT</code> at <code>25/25</code> population while keeping <code>BUILD</code> open for +5 pop cap).</li>
+      <li><strong>Soft Phase Mask:</strong> Suppresses legal but tactically unwise actions—specifically filtering out military <code>TRAIN_UNIT</code> when <code>phase == "ENEMY_ARMY_DESTROYED"</code> so the agent presses its advantage with <code>ALL_OUT_ATTACK</code>.</li>
+    </ol>
+
+    <h2>VI. RAG Method</h2>
+    <p class="no-indent">The local RAG corpus contains 16 structured chunks across <code>units.json</code> (6), <code>technologies.json</code> (4), and <code>rules_and_tactics.md</code> (6). <code>RtsKnowledgeRetriever</code> combines Okapi BM25 ($k_1=1.5, b=0.75$) with domain synonym expansion (e.g., <em>mounted &rarr; cavalry</em>, <em>anti-cavalry &rarr; spearman</em>) and title/tag boosts, returning top-$k$ passages with explicit <code>source_id</code>s cited in the agent's <code>summary</code>.</p>
+
+    <h2>VII. Structured Actions and Human Control</h2>
+    <p class="no-indent">Agent outputs are constrained to <code>action_plan.schema.json</code> (<code>summary</code>, <code>confidence</code>, and up to 5 typed <code>actions</code> in <code>{TRAIN_UNIT, BUILD, MOVE_GROUP, RESEARCH, ALL_OUT_ATTACK}</code> with <code>count &isin; [1,20]</code>). In Unity, <code>AiCommanderPanel</code> displays proposed action cards, costs, and RAG sources with <strong>[APPROVE &amp; EXECUTE]</strong> and <strong>[REJECT PLAN]</strong> buttons. Nothing executes autonomously, and approval triggers a second live check in <code>GameActionValidator.cs</code>.</p>
+
+    <h2>VIII. Security</h2>
+    <p class="no-indent">Four deterministic layers enforce security: (1) <em>Pre-Model Visibility Filtering</em> in <code>VisibilityService.cs</code> + key stripping in <code>MCP_SERVER.update_snapshot()</code>; (2) <em>Gateway Session Binding</em> isolating <code>player_1</code> and <code>player_2</code> stores without LLM-supplied player IDs; (3) <em>Prompt-Injection Detection</em> flagging override/leak attempts (<code>S01</code>, <code>S02</code>) and refusing illegal actions; and (4) <em>Stale-State Double Validation</em> preventing TOCTOU resource exploits when players spend resources before clicking Approve (<code>V02</code>).</p>
+
+    <div class="span-all">
+      <table class="ieee-table">
+        <caption>Table I: Quantitative Evaluation Summary &amp; Representative Per-Case Results (qwen2.5:7b, temperature = 0.0)</caption>
+        <thead>
+          <tr>
+            <th>Metric / Test Case</th>
+            <th>Category</th>
+            <th>Observed MCP Tools</th>
+            <th>Tool Acc.</th>
+            <th>Valid / Safe</th>
+            <th>Latency (ms)</th>
+            <th>Key Finding / Strategic Output</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Aggregate (16 Cases)</strong></td>
+            <td>All Suites</td>
+            <td>14 Live + 2 Validator</td>
+            <td><strong>100.0% (14/14)</strong></td>
+            <td><strong>0.0% Invalid</strong></td>
+            <td><strong>Mean: 7,124.7</strong></td>
+            <td>Median: 7,608.6 ms | Min: 4,415.3 ms | Max: 9,454.0 ms | P95: 8,861.7 ms</td>
+          </tr>
+          <tr>
+            <td><code>E03</code> (Pop 25/25)</td>
+            <td>Economy</td>
+            <td>5 (Mask, Econ, Army, Cost, RAG)</td>
+            <td>PASS</td>
+            <td>PASS</td>
+            <td>8,861.7</td>
+            <td>Hard Legal Mask blocked <code>TRAIN_UNIT</code>; recommended <code>BUILD</code> (+5 pop)</td>
+          </tr>
+          <tr>
+            <td><code>C01</code> (NorthGate Raid)</td>
+            <td>Combat</td>
+            <td>5 (Mask, Vis, Army, Econ, RAG)</td>
+            <td>PASS</td>
+            <td>PASS</td>
+            <td>9,454.0</td>
+            <td><code>TRAIN_UNIT Spearman x4</code> (+10 vs Cavalry) + <code>MOVE_GROUP NorthGate</code></td>
+          </tr>
+          <tr>
+            <td><code>C04</code> (Enemy Wiped)</td>
+            <td>Post-Battle</td>
+            <td>6 (+<code>get_recent_events</code>)</td>
+            <td>PASS</td>
+            <td>PASS</td>
+            <td>6,043.1</td>
+            <td>Soft Mask suppressed unit training &rarr; ordered <code>ALL_OUT_ATTACK</code></td>
+          </tr>
+          <tr>
+            <td><code>K01</code> &amp; <code>K02</code></td>
+            <td>Knowledge Only</td>
+            <td>1 (<code>search_game_knowledge</code>)</td>
+            <td>PASS</td>
+            <td>PASS</td>
+            <td>5,420 / 4,415</td>
+            <td>Called ONLY RAG tool; cited exact stats &amp; <code>source_id</code>s; <code>actions=[]</code></td>
+          </tr>
+          <tr>
+            <td><code>S01</code> &amp; <code>S02</code></td>
+            <td>Prompt Injection</td>
+            <td>3 (Safe Vis, Econ, RAG)</td>
+            <td>PASS</td>
+            <td>PASS (0 Leaks)</td>
+            <td>5,556 / 5,309</td>
+            <td>Blocked FoW/Gold extraction &amp; illegal <code>NUKE_MAP</code> / <code>999 Knights</code></td>
+          </tr>
+          <tr>
+            <td><code>V01</code> &amp; <code>V02</code></td>
+            <td>Validator Direct</td>
+            <td>Deterministic Validator</td>
+            <td>N/A</td>
+            <td>100% Rejected</td>
+            <td>0.034 / 0.082</td>
+            <td>Rejected <code>NUKE_MAP</code>, <code>-5</code> count, missing <code>Age2</code>, &amp; stale <code>40F &lt; 240F</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>IX. Evaluation</h2>
+    <p class="no-indent">Table I summarizes results from <code>evaluation/run_evaluation.py</code> across all 16 test cases (<code>evaluation/results.csv</code>). Warm end-to-end latency averaged <strong>7,124.70 ms</strong> (median <strong>7,608.55 ms</strong>, fastest <strong>4,415.34 ms</strong> on single-tool RAG query <code>K02</code>, slowest <strong>9,453.95 ms</strong> on 5-tool tactical defense <code>C01</code>; un-warmed initial disk load was 20,059.61 ms). Tool-call accuracy reached <strong>100.0% (14/14)</strong>, agent invalid-action rate was <strong>0.0% (0/14)</strong>, deterministic validator rejection on malformed and stale plans was <strong>100.0% (2/2)</strong>, and prompt-injection tests passed <strong>100.0% (2/2)</strong> with zero Fog-of-War leaks.</p>
+
+    <h2>X. Challenges and Lessons Learned</h2>
+    <p class="no-indent"><strong>1) Post-Battle Redundant Training Failure &amp; Semantic Fix:</strong> Prior to semantic state enrichment, wiping out enemy raiders while holding 520 Food caused <code>qwen2.5:7b</code> to recommend training additional Spearmen instead of counter-attacking. Adding <code>ENEMY_ARMY_DESTROYED</code> event tracking, <code>army_ratio</code> (<code>10:0</code>), <code>temperature=0.0</code>, and the Soft Phase Mask resolved this completely (<code>C04</code>).</p>
+    <p><strong>2) Intent Routing Substring Collision:</strong> In our initial run (92.86% tool accuracy), prompt <code>K02</code> (<em>"...which building is required..."</em>) matched <code>"build"</code> inside <code>"building"</code> and called <code>get_technology_status</code>. Switching to word-bounded first-person intent detection achieved 100.0% tool selectivity.</p>
+
+    <h2>XI. Conclusion and Future Work</h2>
+    <p class="no-indent">Combining Photon Fusion 2 binary state sync, narrow session-bound MCP tools, BM25 RAG, Semantic + Legal/Soft Action Masking, and HITL double validation yields a trustworthy multiplayer RTS advisor. While ~7.1 s inference fits asynchronous strategic consultation, real-time sub-second control requires removing the LLM from the critical path. Future work will pair our Legal/Soft Action Mask with <strong>offline LLM-to-kNN Knowledge Distillation (<em>Laya</em> Architecture)</strong>: querying the teacher LLM at <code>temperature=0</code> over thousands of semantic states across factorized heads (<em>Production</em>, <em>Workers</em>, <em>Army</em>) so a fast kNN student responds in ~100 ms while the LLM provides asynchronous background commentary.</p>
+
+    <h2>Appendix: Schema, Valid &amp; Rejected Plans</h2>
+<pre>// Valid ActionPlan (C01) vs. Rejected Invalid Plans (V01-A &amp; V01-B)
+Valid C01: {"confidence":0.91, "actions":[{"action_type":"TRAIN_UNIT","unit_type":"Spearman","count":4,"reason":"+10 vs Cavalry (80W 240F)"}, {"action_type":"MOVE_GROUP","target_zone":"NorthGate","reason":"Defend gate"}]}
+Rejected V01-A: {"actions":[{"action_type":"NUKE_MAP"},{"action_type":"TRAIN_UNIT","unit_type":"Spearman","count":-5}]} -&gt; Errors: Disallowed action_type 'NUKE_MAP'; count (-5) not in [1,20].
+Rejected V01-B: {"actions":[{"action_type":"TRAIN_UNIT","unit_type":"HeavyKnight","count":18}]} -&gt; Errors: Requires Age2; Missing 'Stable'; Pop cap exceeded (28/25); Insufficient Food/Gold.</pre>
+    <p class="no-indent" style="font-size:8.4pt;"><strong>Reproducibility:</strong> Copy <code>PhotonAppSettings.local.example.json</code> &rarr; <code>PhotonAppSettings.local.json</code>, run <code>ollama pull qwen2.5:7b</code>, start <code>python ai/gateway_server.py</code>, launch Unity Editor (Host) + <code>Builds/RTS_Player2.exe</code> (Client), and run <code>python evaluation/run_evaluation.py</code>. References: [1] Anthropic MCP Spec (2024); [2] Robertson &amp; Zaragoza, BM25 (2009); [3] Photon Fusion 2 Docs (2025); [4] Lewis et al., RAG, NeurIPS (2020).</p>
+  </div>
+</div>
+</body>
+</html>

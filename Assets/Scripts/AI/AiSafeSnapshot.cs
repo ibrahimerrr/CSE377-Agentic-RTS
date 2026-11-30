@@ -53,6 +53,21 @@ namespace CSE377.RTS.AI
         public string zone;
         public string message;
         public float timestamp;
+        public float seconds_ago;
+    }
+
+    [Serializable]
+    public class AiSemanticStateDto
+    {
+        public string phase;
+        public int my_military_count;
+        public int visible_enemy_military_count;
+        public int visible_enemy_workers;
+        public string army_ratio;
+        public string resource_surplus;
+        public bool population_at_cap;
+        public bool enemy_town_center_visible;
+        public float enemy_town_center_hp_ratio;
     }
 
     [Serializable]
@@ -64,6 +79,7 @@ namespace CSE377.RTS.AI
         public int current_age;
         public bool visibility_filtered = true;
         public AiResourceSummaryDto resources;
+        public AiSemanticStateDto semantic_state = new AiSemanticStateDto();
         public List<AiUnitGroupDto> own_units = new List<AiUnitGroupDto>();
         public List<AiBuildingSummaryDto> own_buildings = new List<AiBuildingSummaryDto>();
         public List<string> unlocked_technologies = new List<string>();
@@ -239,7 +255,8 @@ namespace CSE377.RTS.AI
                         event_type = ev.eventType,
                         zone = ev.zone,
                         message = ev.message,
-                        timestamp = Mathf.Round(ev.timestamp * 10f) / 10f
+                        timestamp = Mathf.Round(ev.timestamp * 10f) / 10f,
+                        seconds_ago = Mathf.Max(0f, Mathf.Round((Time.time - ev.timestamp) * 10f) / 10f)
                     });
                 }
             }
@@ -285,6 +302,62 @@ namespace CSE377.RTS.AI
                     queue_count = 0
                 });
             }
+
+            // 6. Derived Semantic State & Game Phase (strictly from allowed & visible data)
+            int myMilitary = dto.own_units.Where(u => u.unit_type != "Worker").Sum(u => u.count);
+            int myWorkers = dto.own_units.Where(u => u.unit_type == "Worker").Sum(u => u.count);
+            int visEnemyMilitary = dto.visible_enemies.Where(e => e.unit_type != "Worker").Sum(e => e.count);
+            int visEnemyWorkers = dto.visible_enemies.Where(e => e.unit_type == "Worker").Sum(e => e.count);
+
+            AiBuildingSummaryDto visEnemyTc = dto.visible_enemy_buildings.FirstOrDefault(b => b.building_type == "TownCenter");
+            bool recentUnderAttack = dto.recent_events.Any(e => e.event_type == "UNDER_ATTACK" && e.seconds_ago <= 20f);
+            bool recentEnemyArmyDestroyed = dto.recent_events.Any(e => e.event_type == "ENEMY_ARMY_DESTROYED" && e.seconds_ago <= 45f);
+
+            string computedPhase;
+            if (visEnemyMilitary > 0 && (recentUnderAttack || visEnemyMilitary >= myMilitary))
+            {
+                computedPhase = "UNDER_ATTACK";
+            }
+            else if (visEnemyMilitary == 0 && myMilitary >= 4 && (recentEnemyArmyDestroyed || visEnemyTc != null))
+            {
+                computedPhase = "ENEMY_ARMY_DESTROYED";
+            }
+            else if (myMilitary >= visEnemyMilitary + 4 && myMilitary >= 6)
+            {
+                computedPhase = "ARMY_ADVANTAGE";
+            }
+            else if (myWorkers <= 3 && visEnemyMilitary == 0 && dto.resources.food >= 100)
+            {
+                computedPhase = "EARLY_ECONOMY";
+            }
+            else if (dto.resources.food >= 250 && dto.resources.gold >= 120 && dto.current_age == 1)
+            {
+                computedPhase = "TECH_UPGRADE_WINDOW";
+            }
+            else
+            {
+                computedPhase = "BALANCED_BUILDUP";
+            }
+
+            string surplus = "BALANCED";
+            if (dto.resources.wood >= dto.resources.food + 140 && dto.resources.wood >= dto.resources.gold + 140) surplus = "WOOD";
+            else if (dto.resources.food >= dto.resources.wood + 140 && dto.resources.food >= dto.resources.gold + 140) surplus = "FOOD";
+            else if (dto.resources.gold >= dto.resources.food + 140 && dto.resources.gold >= dto.resources.wood + 140) surplus = "GOLD";
+
+            dto.semantic_state = new AiSemanticStateDto
+            {
+                phase = computedPhase,
+                my_military_count = myMilitary,
+                visible_enemy_military_count = visEnemyMilitary,
+                visible_enemy_workers = visEnemyWorkers,
+                army_ratio = $"{myMilitary}:{visEnemyMilitary}",
+                resource_surplus = surplus,
+                population_at_cap = dto.resources.population >= dto.resources.population_cap,
+                enemy_town_center_visible = visEnemyTc != null,
+                enemy_town_center_hp_ratio = visEnemyTc != null && visEnemyTc.max_hp > 0
+                    ? Mathf.Round((visEnemyTc.hp / (float)visEnemyTc.max_hp) * 100f) / 100f
+                    : -1f
+            };
 
             return dto;
         }

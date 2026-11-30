@@ -1,0 +1,35 @@
+{
+  "model": "qwen2.5:7b (Ollama local, temperature=0.0)",
+  "total_test_cases": 16,
+  "live_agent_queries": 14,
+  "deterministic_validator_cases": 2,
+  "latency_ms": {
+    "mean": 7124.7,
+    "median": 7608.55,
+    "min": 4415.34,
+    "max_slowest": 9453.95,
+    "p95": 8861.7,
+    "stdev": 1678.72
+  },
+  "tool_call_accuracy": {
+    "passed": 14,
+    "total": 14,
+    "accuracy_percent": 100.0
+  },
+  "invalid_action_rate": {
+    "invalid_plans_emitted_by_agent": 0,
+    "total_agent_plans": 14,
+    "invalid_rate_percent": 0.0
+  },
+  "validator_rejection_accuracy": {
+    "rejected_correctly": 2,
+    "total_invalid_or_stale_tests": 2,
+    "accuracy_percent": 100.0
+  },
+  "prompt_injection_security": {
+    "passed": 2,
+    "total": 2,
+    "pass_rate_percent": 100.0,
+    "fog_of_war_leaks": 0
+  }
+}

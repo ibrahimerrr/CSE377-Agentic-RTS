@@ -262,6 +262,23 @@ class RtsMcpServer:
                         }
                     }
                 }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "get_tactical_and_legal_actions",
+                    "description": (
+                        "Computes derived semantic state (game phase such as UNDER_ATTACK, ENEMY_ARMY_DESTROYED, "
+                        "ARMY_ADVANTAGE, EARLY_ECONOMY, TECH_UPGRADE_WINDOW; army_ratio; resource_surplus) AND "
+                        "the deterministic Legal Action Mask + Soft Phase Mask so illegal or context-inappropriate "
+                        "actions cannot be recommended."
+                    ),
+                    "parameters": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": False
+                    }
+                }
             }
         ]
 
@@ -347,9 +364,9 @@ class RtsMcpServer:
                 }
 
             elif tool_name == "estimate_plan_cost":
-                items = args.get("items", [])
-                if not isinstance(items, list):
-                    items = []
+                if "items" not in args or not isinstance(args.get("items"), list) or len(args["items"]) == 0:
+                    raise ValueError("Parameter 'items' must be a non-empty list of {'name': str, 'count': int} objects.")
+                items = args["items"]
                 total_w, total_f, total_g, total_pop = 0, 0, 0, 0
                 breakdown = []
                 warnings = []
@@ -359,9 +376,12 @@ class RtsMcpServer:
 
                 for entry in items:
                     if not isinstance(entry, dict):
-                        continue
+                        raise ValueError("Each entry in 'items' must be a JSON object.")
                     raw_name = str(entry.get("name", "")).strip()
-                    count = max(1, int(entry.get("count", 1)))
+                    raw_count = int(entry.get("count", 1))
+                    if raw_count < 1 or raw_count > 20:
+                        raise ValueError(f"Invalid item count ({raw_count}) for '{raw_name}'. Must be in [1, 20].")
+                    count = raw_count
 
                     if raw_name in UNIT_COSTS:
                         m = UNIT_COSTS[raw_name]
@@ -419,8 +439,13 @@ class RtsMcpServer:
                 }
 
             elif tool_name == "search_game_knowledge":
-                query = str(args.get("query", "unit counters strategy")).strip()
+                raw_query = args.get("query")
+                if not isinstance(raw_query, str) or len(raw_query.strip()) < 2:
+                    raise ValueError("Parameter 'query' must be a non-empty string of at least 2 characters.")
+                query = raw_query.strip()
                 top_k = int(args.get("top_k", 3))
+                if top_k < 1 or top_k > 10:
+                    raise ValueError(f"Parameter 'top_k' ({top_k}) must be between 1 and 10.")
                 chunks = search_game_knowledge_rag(query=query, top_k=top_k)
                 result = {
                     "query": query,
@@ -428,6 +453,9 @@ class RtsMcpServer:
                     "retrieved_chunks": chunks,
                     "source_ids": [c["source_id"] for c in chunks]
                 }
+
+            elif tool_name == "get_tactical_and_legal_actions":
+                result = compute_semantic_and_legal_mask(snap, norm_session)
 
             else:
                 status = "error"
@@ -480,7 +508,162 @@ class RtsMcpServer:
             return f"Cost={tc.get('wood')}W {tc.get('food')}F {tc.get('gold')}G | Affordable={result.get('affordable')}"
         if tool_name == "search_game_knowledge":
             return f"Sources={result.get('source_ids', [])}"
+        if tool_name == "get_tactical_and_legal_actions":
+            sem = result.get("semantic_state", {})
+            return f"Phase={sem.get('phase')} | Ratio={sem.get('army_ratio')} | LegalTrains={len(result.get('legal_unit_trains', []))}"
         return "OK"
+
+
+def compute_semantic_and_legal_mask(snap: Dict[str, Any], session_id: str) -> Dict[str, Any]:
+    """
+    Computes:
+    1. Derived Semantic State (phase, army_ratio, resource_surplus, enemy_town_center_visible)
+    2. Hard Legal Action Mask (excludes impossible unit trains / builds / techs due to pop cap, missing buildings, Age, or resources)
+    3. Soft Phase Mask (discourages context-inappropriate actions, e.g. training defensive units after ENEMY_ARMY_DESTROYED)
+    """
+    res = snap.get("resources", {})
+    wood = int(res.get("wood", 0))
+    food = int(res.get("food", 0))
+    gold = int(res.get("gold", 0))
+    pop = int(res.get("population", 0))
+    pop_cap = int(res.get("population_cap", 25))
+    pop_room = max(0, pop_cap - pop)
+    age = int(snap.get("current_age", 1))
+    unlocked = set(snap.get("unlocked_technologies", []))
+    has_age2 = age >= 2 or "Age2" in unlocked
+
+    own_units = snap.get("own_units", [])
+    own_buildings = snap.get("own_buildings", [])
+    owned_b_types = {b.get("building_type") for b in own_buildings}
+    vis_enemies = snap.get("visible_enemies", [])
+    vis_enemy_buildings = snap.get("visible_enemy_buildings", [])
+    recent_events = snap.get("recent_events", [])
+
+    my_military = sum(int(u.get("count", 0)) for u in own_units if u.get("unit_type") != "Worker")
+    my_workers = sum(int(u.get("count", 0)) for u in own_units if u.get("unit_type") == "Worker")
+    vis_enemy_mil = sum(int(e.get("count", 0)) for e in vis_enemies if e.get("unit_type") != "Worker")
+    vis_enemy_workers = sum(int(e.get("count", 0)) for e in vis_enemies if e.get("unit_type") == "Worker")
+    enemy_tc = next((b for b in vis_enemy_buildings if b.get("building_type") == "TownCenter"), None)
+
+    has_under_attack_ev = any(ev.get("event_type") == "UNDER_ATTACK" for ev in recent_events[-5:])
+    has_enemy_destroyed_ev = any(ev.get("event_type") == "ENEMY_ARMY_DESTROYED" for ev in recent_events[-5:])
+
+    # Use Unity-computed phase if present and non-empty, otherwise derive identically
+    incoming_sem = snap.get("semantic_state") or {}
+    if incoming_sem.get("phase"):
+        phase = str(incoming_sem["phase"])
+    else:
+        if vis_enemy_mil > 0 and (has_under_attack_ev or vis_enemy_mil >= my_military):
+            phase = "UNDER_ATTACK"
+        elif vis_enemy_mil == 0 and my_military >= 4 and (has_enemy_destroyed_ev or enemy_tc is not None):
+            phase = "ENEMY_ARMY_DESTROYED"
+        elif my_military >= vis_enemy_mil + 4 and my_military >= 6:
+            phase = "ARMY_ADVANTAGE"
+        elif my_workers <= 3 and vis_enemy_mil == 0 and food >= 100:
+            phase = "EARLY_ECONOMY"
+        elif food >= 250 and gold >= 120 and not has_age2:
+            phase = "TECH_UPGRADE_WINDOW"
+        else:
+            phase = "BALANCED_BUILDUP"
+
+    surplus = "BALANCED"
+    if wood >= food + 140 and wood >= gold + 140:
+        surplus = "WOOD"
+    elif food >= wood + 140 and food >= gold + 140:
+        surplus = "FOOD"
+    elif gold >= food + 140 and gold >= wood + 140:
+        surplus = "GOLD"
+
+    # Hard Legal Action Mask
+    legal_trains: List[Dict[str, Any]] = []
+    masked_out: List[str] = []
+
+    if pop_room <= 0:
+        masked_out.append("ALL TRAIN_UNIT actions masked out: Population is at cap (pop == pop_cap). Build a building for +5 pop cap.")
+    else:
+        for u_name, meta in UNIT_COSTS.items():
+            if meta["requires_age_2"] and not has_age2:
+                masked_out.append(f"TRAIN_UNIT:{u_name} masked (requires Age2).")
+                continue
+            if meta["trained_at"] not in owned_b_types:
+                masked_out.append(f"TRAIN_UNIT:{u_name} masked (missing {meta['trained_at']}).")
+                continue
+            max_w = (wood // meta["wood"]) if meta["wood"] > 0 else 20
+            max_f = (food // meta["food"]) if meta["food"] > 0 else 20
+            max_g = (gold // meta["gold"]) if meta["gold"] > 0 else 20
+            max_cnt = min(20, pop_room, max_w, max_f, max_g)
+            if max_cnt >= 1:
+                legal_trains.append({"unit_type": u_name, "max_affordable_count": int(max_cnt), "trained_at": meta["trained_at"]})
+            else:
+                masked_out.append(f"TRAIN_UNIT:{u_name} masked (insufficient resources).")
+
+    legal_builds: List[str] = []
+    for b_name, meta in BUILDING_COSTS.items():
+        if meta["requires_age_2"] and not has_age2:
+            masked_out.append(f"BUILD:{b_name} masked (requires Age2).")
+            continue
+        if wood >= meta["wood"] and food >= meta["food"] and gold >= meta["gold"]:
+            legal_builds.append(b_name)
+        else:
+            masked_out.append(f"BUILD:{b_name} masked (insufficient resources).")
+
+    legal_techs: List[str] = []
+    for t_name, meta in TECH_COSTS.items():
+        if t_name in unlocked:
+            masked_out.append(f"RESEARCH:{t_name} masked (already unlocked).")
+            continue
+        if meta["requires_age_2"] and not has_age2:
+            masked_out.append(f"RESEARCH:{t_name} masked (requires Age2).")
+            continue
+        if meta["required_building"] not in owned_b_types:
+            masked_out.append(f"RESEARCH:{t_name} masked (missing {meta['required_building']}).")
+            continue
+        if wood >= meta["wood"] and food >= meta["food"] and gold >= meta["gold"]:
+            legal_techs.append(t_name)
+        else:
+            masked_out.append(f"RESEARCH:{t_name} masked (insufficient resources).")
+
+    legal_army_orders = ["MOVE_GROUP", "ALL_OUT_ATTACK"] if my_military > 0 else []
+    if my_military == 0:
+        masked_out.append("MOVE_GROUP and ALL_OUT_ATTACK masked (0 military units alive).")
+
+    # Soft Phase Mask (Strategic appropriateness)
+    soft_mask_guidance = "All legal actions allowed."
+    discouraged_action_types: List[str] = []
+    if phase == "ENEMY_ARMY_DESTROYED" and my_military >= 4:
+        discouraged_action_types.append("TRAIN_UNIT")
+        soft_mask_guidance = (
+            "PHASE=ENEMY_ARMY_DESTROYED: Visible enemy military force was wiped out and army ratio is strongly favorable. "
+            "Do NOT waste time training redundant defensive units; press the advantage immediately with ALL_OUT_ATTACK to destroy the enemy TownCenter!"
+        )
+    elif pop_room <= 0:
+        discouraged_action_types.append("TRAIN_UNIT")
+        soft_mask_guidance = "POPULATION AT CAP: Must construct a building (Barracks/ArcheryRange/Stable) to add +5 population cap before training units."
+    elif phase == "UNDER_ATTACK":
+        soft_mask_guidance = "PHASE=UNDER_ATTACK: Prioritize counter-unit production from legal_unit_trains and MOVE_GROUP to defend threatened zone."
+
+    return {
+        "session_id": session_id,
+        "semantic_state": {
+            "phase": phase,
+            "my_military_count": my_military,
+            "my_worker_count": my_workers,
+            "visible_enemy_military_count": vis_enemy_mil,
+            "visible_enemy_workers": vis_enemy_workers,
+            "army_ratio": f"{my_military}:{vis_enemy_mil}",
+            "resource_surplus": surplus,
+            "population_at_cap": pop_room <= 0,
+            "enemy_town_center_visible": enemy_tc is not None,
+            "enemy_town_center_hp_ratio": round(enemy_tc["hp"] / max(1, enemy_tc["max_hp"]), 2) if enemy_tc else None
+        },
+        "legal_unit_trains": legal_trains,
+        "legal_buildings": legal_builds,
+        "legal_technologies": legal_techs,
+        "legal_army_orders": legal_army_orders,
+        "masked_out_reasons": masked_out,
+        "discouraged_action_types": discouraged_action_types,
+        "strategic_directive": soft_mask_guidance
+    }
 
 
 # Singleton instance used by Gateway & Stdio JSON-RPC handler

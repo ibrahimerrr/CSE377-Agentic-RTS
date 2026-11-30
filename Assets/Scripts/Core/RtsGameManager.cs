@@ -553,6 +553,24 @@ namespace CSE377.RTS.Core
             PlayerFactionState owner = GetPlayerState(deadUnit.ownerPlayerId);
             MapZone zone = GetNearestZone(deadUnit.transform.position);
             owner?.RecordEvent("UNIT_LOST", zone.ToString(), $"{deadUnit.unitType} lost at {zone}");
+
+            if (killerPlayerId >= 0 && killerPlayerId != deadUnit.ownerPlayerId)
+            {
+                PlayerFactionState killer = GetPlayerState(killerPlayerId);
+                killer?.RecordEvent("ENEMY_UNIT_KILLED", zone.ToString(), $"Eliminated enemy {deadUnit.unitType} at {zone}");
+
+                if (deadUnit.unitType != UnitType.Worker && FogOfWarManager.Instance != null)
+                {
+                    int remainingVisibleEnemyMilitary = FogOfWarManager.Instance
+                        .GetVisibleEnemyUnitsForPlayer(killerPlayerId)
+                        .Count(u => u != null && !u.IsDead && u.unitType != UnitType.Worker);
+
+                    if (remainingVisibleEnemyMilitary == 0)
+                    {
+                        killer?.RecordEvent("ENEMY_ARMY_DESTROYED", zone.ToString(), $"Visible enemy military force destroyed at {zone}!");
+                    }
+                }
+            }
         }
 
         public void OnBuildingDestroyed(RtsBuilding deadBuilding, int attackerPlayerId)

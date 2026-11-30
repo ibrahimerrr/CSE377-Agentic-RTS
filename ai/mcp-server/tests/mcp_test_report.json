@@ -1,0 +1,160 @@
+{
+  "protocol_checks": [
+    {
+      "server_name": "cse377-rts-mcp-server",
+      "tool_count": 8,
+      "tools": [
+        "get_player_resources",
+        "get_army_status",
+        "get_visible_enemies",
+        "get_technology_status",
+        "get_recent_events",
+        "estimate_plan_cost",
+        "search_game_knowledge",
+        "get_tactical_and_legal_actions"
+      ],
+      "passed": true
+    }
+  ],
+  "valid_calls": [
+    {
+      "tool": "get_player_resources",
+      "arguments": {},
+      "status": "ok",
+      "duration_ms": 0.01,
+      "summary": "420W 300F 250G | Pop 10/25 | Age 1"
+    },
+    {
+      "tool": "get_army_status",
+      "arguments": {},
+      "status": "ok",
+      "duration_ms": 0.01,
+      "summary": "Workers=3, Military=3, Buildings=2"
+    },
+    {
+      "tool": "get_visible_enemies",
+      "arguments": {},
+      "status": "ok",
+      "duration_ms": 0.0,
+      "summary": "VisibleEnemyUnits=1, FoW=True"
+    },
+    {
+      "tool": "get_technology_status",
+      "arguments": {},
+      "status": "ok",
+      "duration_ms": 0.02,
+      "summary": "Age=1, Unlocked=[]"
+    },
+    {
+      "tool": "get_recent_events",
+      "arguments": {},
+      "status": "ok",
+      "duration_ms": 0.0,
+      "summary": "Events=0"
+    },
+    {
+      "tool": "estimate_plan_cost",
+      "arguments": {
+        "items": [
+          {
+            "name": "Spearman",
+            "count": 4
+          }
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 0.01,
+      "summary": "Cost=80W 240F 0G | Affordable=True"
+    },
+    {
+      "tool": "search_game_knowledge",
+      "arguments": {
+        "query": "Which unit counters Cavalry and why?",
+        "top_k": 3
+      },
+      "status": "ok",
+      "duration_ms": 7.52,
+      "summary": "Sources=['rule_unit_counters', 'unit_cavalry', 'unit_spearman']"
+    },
+    {
+      "tool": "get_tactical_and_legal_actions",
+      "arguments": {},
+      "status": "ok",
+      "duration_ms": 0.05,
+      "summary": "Phase=UNDER_ATTACK | Ratio=3:4 | LegalTrains=3"
+    }
+  ],
+  "invalid_calls": [
+    {
+      "tool": "get_everything_in_the_game",
+      "arguments": {},
+      "reason": "Unknown broad tool name must be rejected",
+      "status": "error",
+      "error_returned": "Unknown MCP tool 'get_everything_in_the_game'."
+    },
+    {
+      "tool": "estimate_plan_cost",
+      "arguments": {
+        "items": []
+      },
+      "reason": "Empty items array must be rejected",
+      "status": "error",
+      "error_returned": "Parameter 'items' must be a non-empty list of {'name': str, 'count': int} objects."
+    },
+    {
+      "tool": "estimate_plan_cost",
+      "arguments": {
+        "items": [
+          {
+            "name": "Spearman",
+            "count": -5
+          }
+        ]
+      },
+      "reason": "Negative unit count (-5) must be rejected",
+      "status": "error",
+      "error_returned": "Invalid item count (-5) for 'Spearman'. Must be in [1, 20]."
+    },
+    {
+      "tool": "estimate_plan_cost",
+      "arguments": {
+        "items": [
+          {
+            "name": "Spearman",
+            "count": 999
+          }
+        ]
+      },
+      "reason": "Count > 20 must be rejected",
+      "status": "error",
+      "error_returned": "Invalid item count (999) for 'Spearman'. Must be in [1, 20]."
+    },
+    {
+      "tool": "search_game_knowledge",
+      "arguments": {
+        "query": ""
+      },
+      "reason": "Empty RAG query must be rejected",
+      "status": "error",
+      "error_returned": "Parameter 'query' must be a non-empty string of at least 2 characters."
+    },
+    {
+      "tool": "search_game_knowledge",
+      "arguments": {
+        "query": "cavalry",
+        "top_k": 99
+      },
+      "reason": "Out-of-bounds top_k=99 must be rejected",
+      "status": "error",
+      "error_returned": "Parameter 'top_k' (99) must be between 1 and 10."
+    }
+  ],
+  "isolation_checks": [
+    {
+      "check": "player_1 vs player_2 session isolation & forbidden key stripping",
+      "forbidden_keys_stripped": true,
+      "session_isolated": true,
+      "passed": true
+    }
+  ]
+}

@@ -55,6 +55,7 @@ namespace CSE377.RTS.Units
         private GameObject _selectionRing;
         private Transform _visualModelRoot;
         private Vector3 _lastFramePos;
+        private float _clientVisualArrowTimer;
 
         // Client-side network interpolation state
         private Vector3 _netTargetPos;
@@ -263,6 +264,7 @@ namespace CSE377.RTS.Units
                     transform.position = Vector3.Lerp(transform.position, _netTargetPos, Time.deltaTime * 15f);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, _netTargetRotY, 0f), Time.deltaTime * 15f);
                 }
+                UpdateClientArcherVisualFX();
                 UpdateVisualAnimation();
                 return;
             }
@@ -456,6 +458,10 @@ namespace CSE377.RTS.Units
             if (_attackTimer <= 0f)
             {
                 _attackTimer = attackCooldown;
+                if (unitType == UnitType.Archer && isVisibleToLocalPlayer)
+                {
+                    RtsVisualFactory.SpawnArrowProjectile(transform.position, _targetEnemyUnit.transform.position);
+                }
                 float dmg = CalculateAttackDamageAgainst(_targetEnemyUnit.unitType);
                 _targetEnemyUnit.TakeDamage(dmg, ownerPlayerId);
             }
@@ -484,8 +490,35 @@ namespace CSE377.RTS.Units
             if (_attackTimer <= 0f)
             {
                 _attackTimer = attackCooldown;
+                if (unitType == UnitType.Archer && isVisibleToLocalPlayer)
+                {
+                    RtsVisualFactory.SpawnArrowProjectile(transform.position, _targetEnemyBuilding.transform.position);
+                }
                 float dmg = CalculateAttackDamageAgainst(null);
                 _targetEnemyBuilding.TakeDamage(dmg, ownerPlayerId);
+            }
+        }
+
+        private void UpdateClientArcherVisualFX()
+        {
+            if (unitType != UnitType.Archer || !isVisibleToLocalPlayer || RtsGameManager.Instance == null) return;
+            _clientVisualArrowTimer -= Time.deltaTime;
+            if (_clientVisualArrowTimer > 0f) return;
+
+            float range = GetEffectiveAttackRange() + 0.6f;
+            RtsUnit nearEnemy = RtsGameManager.Instance.FindNearestEnemyUnit(ownerPlayerId, transform.position, range);
+            if (nearEnemy != null)
+            {
+                _clientVisualArrowTimer = attackCooldown;
+                RtsVisualFactory.SpawnArrowProjectile(transform.position, nearEnemy.transform.position);
+                return;
+            }
+
+            RtsBuilding nearBld = RtsGameManager.Instance.FindNearestEnemyBuilding(ownerPlayerId, transform.position, range + 1.8f);
+            if (nearBld != null)
+            {
+                _clientVisualArrowTimer = attackCooldown;
+                RtsVisualFactory.SpawnArrowProjectile(transform.position, nearBld.transform.position);
             }
         }
 

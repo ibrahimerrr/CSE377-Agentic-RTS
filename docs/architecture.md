@@ -1,89 +1,93 @@
-# CSE-377 Milestone 1 (M1): Design Brief & System Architecture
+# CSE-377 System Architecture & Design Specification
 
-## 1. Project Overview
-This project implements an Age-of-Empires-inspired **Agentic Multiplayer RTS** in **Unity 6 (`6000.3.28f1`)** with **Photon Fusion 2** networking and a runtime **AI Strategic Commander** powered by a custom **Python MCP Server**, local **Ollama (`qwen2.5:7b`) LLM Agent**, **RAG Knowledge Base**, and **Human-in-the-Loop (HITL)** action validation.
+## 1. Overview
+This project implements an Age-of-Empires-inspired **3D Agentic Multiplayer Real-Time Strategy (RTS)** in **Unity 6 (`6000.3.28f1`, URP)** synchronized over **Photon Fusion 2 (`v2.1.3`)**, paired with a decoupled Python **AI Strategic Commander** using:
+1. **Custom Python MCP Server (`ai/mcp-server/server.py`)** exposing **8 narrow, read-only, visibility-filtered tools**.
+2. **Semantic State + Two-Layer Action Masking** (Hard Legal Action Mask + Soft Game-Phase Mask).
+3. **Local Hybrid BM25/Keyword RAG Engine (`ai/rag/retriever.py`)** over **16 structured knowledge chunks** (`units.json`, `technologies.json`, `rules_and_tactics.md`).
+4. **Local Ollama LLM (`qwen2.5:7b`, `temperature: 0.0`)** producing strict JSON `ActionPlan` proposals.
+5. **Human-in-the-Loop (HITL) Approval + Double Deterministic Validation** (`ai/agent/validator.py` and Unity `GameActionValidator.cs`).
 
-### Single-PC Two-Player Execution Topology
-Because the project is developed and demonstrated on a single PC, both players run concurrently against the same Photon Fusion session and local AI Gateway with strict session isolation:
-* **Player 1 (Unity Editor):** Connects as `Host` (or Player 1 in Shared/Host topology), exports only Player 1's fog-of-war filtered snapshot (`session_id: player_1`).
-* **Player 2 (Standalone Windows `.exe`):** Connects as `Client` (`session_id: player_2`), exports only Player 2's fog-of-war filtered snapshot.
+---
+
+## 2. End-to-End Architecture Diagram
 
 ```mermaid
 flowchart TD
-    subgraph PC["Single PC Multiplayer & AI Runtime"]
-        P1["Player 1: Unity Editor\n(VisibilityService -> AiSafeSnapshot)"]
-        P2["Player 2: Standalone .exe\n(VisibilityService -> AiSafeSnapshot)"]
-        Photon["Photon Fusion 2 Session\n(Authoritative State Sync)"]
-        Gateway["AI Gateway & Session Store\n(Isolated by authenticated session token)"]
-        Agent["Ollama LLM Agent (qwen2.5:7b)\n(Dynamic Tool Selection & Reasoning)"]
-        MCP["Custom Python MCP Server\n(6+ Safe RTS Tools)"]
-        RAG["Local RAG Knowledge Base\n(Units, Tech, Rules, Counters)"]
-        Validator["Unity GameActionValidator\n+ Human Approval UI"]
+    subgraph UnityHost["Player 1: Unity Editor (Photon Fusion Host)"]
+        Sim["Authoritative RTS Simulation\n(RtsGameManager: Economy, Combat, Fog of War)"]
+        Vis1["VisibilityService (Player 1)\nPre-Model Fog-of-War Filter"]
+        UI1["AiCommanderPanel + RtsHudController\n[APPROVE] / [REJECT] HITL Gate"]
+        Val1["GameActionValidator (C#)\nStale-State Re-Validation"]
     end
 
-    P1 <--> Photon
-    P2 <--> Photon
-    P1 -->|Filtered Snapshot P1| Gateway
-    P2 -->|Filtered Snapshot P2| Gateway
-    Gateway --> Agent
-    Agent <-->|Tool Calls| MCP
-    MCP -->|Read P1 or P2 Safe State| Gateway
-    MCP <-->|Retrieve Rules/Counters| RAG
-    Agent -->|Structured ActionPlan JSON| Validator
-    Validator -->|Player Approves| Photon
+    subgraph UnityClient["Player 2: Standalone .exe (Photon Fusion Client)"]
+        ClientSim["Client Replica & Input Controller\n(Symmetric North-Base Camera)"]
+        Vis2["VisibilityService (Player 2)\nPre-Model Fog-of-War Filter"]
+        UI2["AiCommanderPanel (Player 2)\n[APPROVE] / [REJECT] HITL Gate"]
+    end
+
+    subgraph PhotonCloud["Photon Fusion 2 Cloud (Region: eu)"]
+        Runner["NetworkRunner Reliable Data Transport\n(~500B RtsBinaryPacketCodec @ 32 Hz)"]
+    end
+
+    subgraph PythonAI["Local Python AI Stack (127.0.0.1:8765)"]
+        GW["ThreadingHTTPServer Gateway\nSession Binding (player_1 vs player_2)"]
+        MCP["Custom MCP Server (8 Tools)\n+ Semantic State & Legal/Soft Mask"]
+        RAG["BM25 RAG Retriever\n(16 Chunks with source_ids)"]
+        Agent["Agent Runner + Ollama (qwen2.5:7b)\n(temperature=0.0, JSON Schema Mode)"]
+        PyVal["Python Schema & State Validator"]
+    end
+
+    Sim <-->|"Binary World Snapshots & RPC Commands"| Runner
+    Runner <-->|"Authoritative Sync"| ClientSim
+    Vis1 -->|"AiSafeSnapshot (player_1)"| GW
+    Vis2 -->|"AiSafeSnapshot (player_2)"| GW
+    GW <--> Agent
+    Agent <-->|"Dynamic Tool Calls (<= 6 steps)"| MCP
+    MCP <-->|"search_game_knowledge"| RAG
+    Agent --> PyVal
+    PyVal -->|"Structured ActionPlan JSON"| UI1
+    PyVal -->|"Structured ActionPlan JSON"| UI2
+    UI1 -->|"Human Clicks APPROVE"| Val1
+    Val1 -->|"Verified Command"| Sim
+    UI2 -->|"Human Clicks APPROVE"| Runner
 ```
 
 ---
 
-## 2. Core RTS Game Design
+## 3. Core RTS Gameplay Specification
 
-### 2.1 Resources (3 Types)
-| Resource | Source in Map | Primary Usage |
-| :--- | :--- | :--- |
-| **Wood** | Forest Trees | Building construction (`Barracks`, `Stable`, `WatchTower`) & `Archer` training |
-| **Food** | Berry Bushes / Farms | `Worker`, `Spearman`, and `Cavalry` training; Age progression |
-| **Gold** | Gold Mines | Advanced units (`Cavalry`, `Archer`), technology upgrades (`Iron Weapons`, `Scale Armor`) |
+### 3.1 Symmetric Starting Conditions
+Both **Player 1 (Blue, South Base `Z = -26`)** and **Player 2 (Red, North Base `Z = +26`)** begin in **Age I** with identical resources (`420 Wood`, `300 Food`, `250 Gold`, `Pop 10/25`), mirrored resource clusters, `TownCenter + Barracks + ArcheryRange`, and `3x Worker + 3x Spearman + 4x Archer` in `Idle` state.
 
-### 2.2 Buildings (4 Types)
-| Building | Cost | Function / Unlocks |
-| :--- | :--- | :--- |
-| **Town Center** | Starting Building (or 300 Wood, 100 Gold) | Resource drop-off point, trains `Worker`, researches `Age II`, **Win/Loss Objective** |
-| **Barracks** | 150 Wood | Trains infantry (`Spearman`, `Swordsman`), researches `Iron Weapons` |
-| **Archery Range** | 150 Wood, 50 Gold | Trains ranged units (`Archer`), researches `Fletching` |
-| **Stable** | 175 Wood, 75 Gold (Requires Age II) | Trains mounted units (`Cavalry`, `Heavy Knight`) |
-
-### 2.3 Units (6 Unit Records for Gameplay & RAG Knowledge Base)
-| Unit ID | Name | Cost | HP | Damage | Speed | Trained At | Counter Strengths | Weaknesses |
-| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :--- | :--- |
-| `unit_worker` | **Worker** | 50 Food | 45 | 3 | 3.5 | Town Center | Resource gathering, building | All military units |
-| `unit_spearman` | **Spearman** | 60 Food, 20 Wood | 70 | 8 (+10 vs Cavalry) | 3.8 | Barracks | `Cavalry`, `Heavy Knight` | `Archer`, `Swordsman` |
-| `unit_archer` | **Archer** | 45 Wood, 35 Gold | 50 | 9 (Ranged) | 4.0 | Archery Range | `Spearman`, `Swordsman` | `Cavalry`, `Heavy Knight` |
-| `unit_cavalry` | **Cavalry** | 80 Food, 45 Gold | 110 | 12 (+6 vs Archer) | 5.8 | Stable | `Archer`, `Worker` | `Spearman` |
-| `unit_swordsman` | **Swordsman** | 65 Food, 30 Gold | 95 | 11 | 3.9 | Barracks | `Spearman`, Buildings | `Archer`, `Heavy Knight` |
-| `unit_knight` | **Heavy Knight** | 100 Food, 75 Gold | 150 | 16 | 5.2 | Stable | `Swordsman`, `Archer` | Massed `Spearman` |
-
-### 2.4 Technologies (4 Technology Records)
-1. **`tech_age_2` (Feudal Age / Age II):** Cost `250 Food, 120 Gold`. Unlocks `Stable`, `Cavalry`, and tier-2 upgrades.
-2. **`tech_iron_weapons` (Iron Weapons):** Cost `100 Food, 80 Gold`. Prerequisite: `Barracks`. Increases melee unit attack by `+3`.
-3. **`tech_fletching` (Fletching):** Cost `80 Wood, 70 Gold`. Prerequisite: `Archery Range`. Increases `Archer` attack by `+2` and range by `+1.5`.
-4. **`tech_scale_armor` (Scale Armor):** Cost `100 Food, 90 Gold`. Prerequisite: `Age II`. Increases infantry & cavalry armor by `+2`.
-
-### 2.5 Match Win/Loss Condition
-* Destroying the opponent's **Town Center** immediately wins the match (synchronized across Photon Fusion to both players).
+### 3.2 Resources, Buildings, Units, and Technologies
+- **3 Resources:** `Wood` (Forest trees), `Food` (Berry/Farm clusters), `Gold` (Gold veins).
+- **4 Buildings:** `TownCenter` (win/loss objective, trains `Worker`, researches `Age2`), `Barracks` (`150W`, `+5 pop cap`, trains `Spearman`/`Swordsman`, researches `IronWeapons`), `ArcheryRange` (`150W 50G`, `+5 pop cap`, trains `Archer`, researches `Fletching`), `Stable` (`175W 75G`, requires `Age2`, `+5 pop cap`, trains `Cavalry`/`HeavyKnight`).
+- **6 Units & Combat Triangle:**
+  - `Worker` (`50F`, 45 HP, harvests resources & constructs buildings)
+  - `Spearman` (`20W 60F`, 75 HP, 8 dmg, **`+10` bonus vs `Cavalry`/`HeavyKnight`**)
+  - `Archer` (`45W 35G`, 50 HP, 9 ranged dmg with parabolic arrow projectile, **`+5` bonus vs `Spearman`/`Swordsman`**)
+  - `Swordsman` (`65F 30G`, requires `Age2`, 100 HP, 12 dmg)
+  - `Cavalry` (`80F 45G`, requires `Age2` + `Stable`, 120 HP, 13 dmg, **`+7` bonus vs `Archer`**)
+  - `HeavyKnight` (`100F 75G`, requires `Age2` + `Stable`, 165 HP, 18 dmg)
+- **4 Technologies:** `Age2` (`250F 120G`), `IronWeapons` (`100F 80G`, `+3` melee attack), `Fletching` (`80W 70G`, `+2` archer attack & `+1.5` range), `ScaleArmor` (`100F 90G`, requires `Age2`, `+2` armor).
 
 ---
 
-## 3. Custom MCP Tools & Security Boundary
+## 4. Custom MCP Server & Semantic Decision Architecture
 
-### 3.1 Custom MCP Tool Set (6 Tools)
-1. `get_player_resources()` -> Returns authenticated player's current `wood`, `food`, `gold`, and population (`current_pop`, `max_pop`).
-2. `get_army_status()` -> Summarizes owned units and buildings by type and health status.
-3. `get_visible_enemies()` -> Returns **only** enemy units/buildings currently inside the authenticated player's fog-of-war vision radius.
-4. `get_technology_status()` -> Returns current age, unlocked technologies, and available upgrades.
-5. `estimate_plan_cost(items)` -> Deterministically computes total resource cost for a list of units/buildings/techs and whether the player can afford it.
-6. `search_game_knowledge(query, top_k)` -> Queries the local RAG index (`units.json`, `technologies.json`, `rules.md`) and returns top-k chunks with `source_id`s.
+### 4.1 Registered MCP Tools (8 Narrow Tools)
+1. `get_player_resources` — Current `wood`, `food`, `gold`, `population`, `population_cap`, `available_population_headroom`.
+2. `get_army_status` — Owned units and buildings grouped by type, zone, and HP.
+3. `get_visible_enemies` — **Only** enemy units/buildings currently inside the authenticated player's Fog-of-War vision radius.
+4. `get_technology_status` — Current age, unlocked technologies, and researchable upgrades with prerequisite flags.
+5. `get_recent_events` — Recent tactical/combat alerts (`UNDER_ATTACK`, `ENEMY_ARMY_DESTROYED`, `POPULATION_FULL`) with `seconds_ago`.
+6. `estimate_plan_cost` — Deterministic calculator for `items: [{name, count}]` (validates `1 <= count <= 20`).
+7. `search_game_knowledge` — Hybrid BM25 + domain-synonym RAG search (`1 <= top_k <= 6`) returning `source_id` citations.
+8. `get_tactical_and_legal_actions` — Computes interpreted **Semantic State** (`phase`, `army_ratio`, `resource_surplus`, `population_at_cap`), **Hard Legal Action Mask** (affordability, prerequisites, pop cap), and **Soft Phase Mask** (suppressing unwise actions such as `TRAIN_UNIT` when `phase == "ENEMY_ARMY_DESTROYED"`).
 
-### 3.2 Fog-of-War & Session Security
-* Unity's `VisibilityService` strips all unexplored map data, hidden enemy units, and opponent economy **before** serializing `AiSafeSnapshot`.
-* MCP tools never accept an arbitrary `player_id` from the LLM prompt; the session identity is bound by the gateway.
-* Every proposed `ActionPlan` is validated against `action_plan.schema.json`, displayed in `AiCommanderPanel` for explicit **`[APPROVE]` / `[REJECT]`**, and re-validated deterministically by `GameActionValidator` prior to Photon Fusion execution.
+### 4.2 Defense-in-Depth Security Boundary
+1. **Pre-Model Visibility Filtering:** Unity `AiSafeSnapshot.BuildForPlayer()` never serializes hidden enemy units or opponent resources; `MCP_SERVER.update_snapshot()` strips any forbidden keys (`opponent_resources`, `hidden_enemies`, `full_map_units`).
+2. **Gateway Session Binding:** `player_1` and `player_2` snapshots live in separate dictionary namespaces; MCP tools do not accept `player_id` parameters from the LLM.
+3. **Human Approval + Stale-State Double Validation:** No AI plan executes automatically. Even after `[APPROVE]` is clicked, `GameActionValidator` re-checks current live resources, prerequisites, and population cap before dispatching over Photon Fusion.

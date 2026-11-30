@@ -627,5 +627,66 @@ namespace CSE377.RTS.Core
                 SpawnKenneyModel("Town", treeModel, envRoot.transform, borderTrees[i], 3.5f + (i % 3) * 0.4f, i * 55f);
             }
         }
+
+        // =====================================================================
+        // 5. ARCHER PROJECTILE VISUAL (Parabolic Flying Arrow)
+        // =====================================================================
+        public static void SpawnArrowProjectile(Vector3 startWorldPos, Vector3 targetWorldPos)
+        {
+            GameObject arrowRoot = new GameObject("ArrowProjectileVisual");
+            Vector3 p0 = startWorldPos + new Vector3(0f, 1.18f, 0f);
+            Vector3 p1 = targetWorldPos + new Vector3(0f, 1.05f, 0f);
+            arrowRoot.transform.position = p0;
+
+            // Shaft
+            CreatePart(PrimitiveType.Cylinder, arrowRoot.transform, "Shaft",
+                Vector3.zero, new Vector3(0.045f, 0.42f, 0.045f), new Vector3(90f, 0f, 0f),
+                new Color(0.76f, 0.58f, 0.30f));
+
+            // Golden Arrowhead
+            CreatePart(PrimitiveType.Cube, arrowRoot.transform, "Tip",
+                new Vector3(0f, 0f, 0.44f), new Vector3(0.09f, 0.09f, 0.16f), Vector3.zero,
+                new Color(1.0f, 0.88f, 0.25f));
+
+            RtsArrowProjectile proj = arrowRoot.AddComponent<RtsArrowProjectile>();
+            proj.Initialize(p0, p1, 0.28f);
+        }
+    }
+
+    public class RtsArrowProjectile : MonoBehaviour
+    {
+        private Vector3 _start;
+        private Vector3 _end;
+        private float _duration;
+        private float _elapsed;
+
+        public void Initialize(Vector3 start, Vector3 end, float duration)
+        {
+            _start = start;
+            _end = end;
+            _duration = Mathf.Max(0.08f, duration);
+        }
+
+        private void Update()
+        {
+            _elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(_elapsed / _duration);
+
+            Vector3 flat = Vector3.Lerp(_start, _end, t);
+            float arc = Mathf.Sin(t * Mathf.PI) * 1.15f;
+            Vector3 nextPos = flat + new Vector3(0f, arc, 0f);
+
+            Vector3 dir = nextPos - transform.position;
+            if (dir.sqrMagnitude > 0.0001f)
+            {
+                transform.rotation = Quaternion.LookRotation(dir.normalized);
+            }
+            transform.position = nextPos;
+
+            if (t >= 1f)
+            {
+                Destroy(gameObject);
+            }
+        }
     }
 }
