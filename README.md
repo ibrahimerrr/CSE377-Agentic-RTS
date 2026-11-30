@@ -1,5 +1,7 @@
 # CSE-377 Agentic Multiplayer Real-Time Strategy (RTS)
 
+**Student:** İbrahim Er (`20210808038`)  
+**GitHub Repository:** https://github.com/ibrahimerrr/CSE377-Agentic-RTS  
 **Course:** CSE-377 Game Programming — Term Project (Milestones M1–M6 Complete)  
 **Engine:** Unity 6 (`6000.3.28f1`, URP, New Input System `1.20.1`)  
 **Networking:** Photon Fusion 2 (`v2.1.3`) — Host-Authoritative Multiplayer (`GameMode.Host` + `GameMode.Client`)  

@@ -1,6 +1,8 @@
 # Agentic Strategic Commander for Multiplayer Real-Time Strategy Games Using Custom MCP Tools, Local RAG, and Semantic Action Masking
 
+**Author:** İbrahim Er (Student ID: `20210808038`)  
 **Course:** CSE-377 Game Programming — Final Technical Report (IEEE A4 Format)  
+**GitHub Repository:** https://github.com/ibrahimerrr/CSE377-Agentic-RTS  
 **Engine & Stack:** Unity 6 (`6000.3.28f1`, URP), Photon Fusion 2 (`v2.1.3`), Python 3.13, Ollama (`qwen2.5:7b`)
 
 ---
